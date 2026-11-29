@@ -57,8 +57,10 @@ uv run nemotron lightning35 pipe --batch MY-CLUSTER --with-eval -t gpqa -t scico
 
 Set the Slurm profile's `remote_job_dir` to a filesystem shared by the compute
 nodes. The pipeline creates a private checkpoint directory below it and mounts
-that directory into the SFT and evaluation containers. To use a path that your
-site already mounts into both containers, set `checkpoint.save=/shared/checkpoints`.
+that directory into the SFT and evaluation containers. An explicit directory
+name in the SFT recipe is preserved so later stages can resolve its model artifact.
+To use a path that your site already mounts into both containers, set
+`checkpoint.save=/shared/checkpoints`.
 Evaluation reads the iteration recorded
 by that run's Megatron checkpoint tracker. It uses the iteration's HF sidecar
 when available, or exports that iteration once before starting vLLM. The

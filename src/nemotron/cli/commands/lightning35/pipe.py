@@ -79,6 +79,9 @@ def _eval_stages(
         checkpoint_format = "hf"
         sft_cfg = cfg
     else:
+        from nemo_runspec.config import find_config_file, load_config
+        from nemotron.cli.commands.lightning35.sft import SPEC as SFT_SPEC
+
         # /nemo_run is a different job mount for each stage. Use a private
         # directory on shared storage so concurrent pipelines cannot mix weights.
         cli_options = OmegaConf.from_dotlist(cfg.dotlist)
@@ -87,7 +90,15 @@ def _eval_stages(
         shared_root = checkpoint_root or remote_job_dir or (env.get("env_vars") or {}).get("NEMO_RUN_DIR")
         if not shared_root or not Path(shared_root).is_absolute() or Path(shared_root).is_relative_to("/nemo_run"):
             raise typer.BadParameter("--with-eval needs an absolute shared checkpoint.save or remote_job_dir")
-        model_path = Path(shared_root) / "lightning35-pipe" / uuid4().hex / "sft"
+        # The checkpoint hook uses the directory name as the published model
+        # name. Keep it when relocating the checkpoint for this experiment.
+        recipe_path = find_config_file(cfg.config or SFT_SPEC.config.default, SFT_SPEC.config_dir)
+        recipe = OmegaConf.to_container(load_config(recipe_path), resolve=False)
+        configured_save = (recipe.get("checkpoint") or {}).get("save")
+        checkpoint_name = Path(configured_save or "sft").name
+        if checkpoint_name in ("", "..") or "${" in checkpoint_name:
+            checkpoint_name = "sft"
+        model_path = Path(shared_root) / "lightning35-pipe" / uuid4().hex / checkpoint_name
         checkpoint_format = "megatron"
         sft_overrides = [*cfg.dotlist, f"checkpoint.save={json.dumps(str(model_path))}"]
         if remote_job_dir and not checkpoint_root:

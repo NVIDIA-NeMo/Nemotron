@@ -351,4 +351,26 @@ def test_explicit_checkpoint_uses_existing_container_path(stages):
     for _, cfg, _, _ in calls:
         assert OmegaConf.select(cfg, "run.env.shared_checkpoint_dir") is None
     assert Path(calls[1][1].checkpoint.save).is_relative_to("/mnt/site/checkpoints")
+    assert Path(calls[1][1].checkpoint.save).name == "lightning35-sft-model"
     assert calls[2][1].serving.model_path == calls[1][1].checkpoint.save
+
+
+@pytest.mark.parametrize("profile", ["default", "tiny", "custom", "worker_env"])
+def test_pipeline_preserves_the_sft_artifact_name(stages, tmp_path, profile):
+    calls, _ = stages
+    if profile in ("custom", "worker_env"):
+        config = tmp_path / "custom.yaml"
+        parent = "/nemo_run" if profile == "custom" else "${oc.env:WORKER_ONLY_DIR}"
+        config.write_text(f"checkpoint:\n  save: {parent}/customer-model\n")
+        expected = "customer-model"
+    else:
+        config = profile
+        # Stage 2 consumes the name published by the Stage 1 checkpoint hook.
+        rl = sft.SPEC.config_dir.parents[1] / "stage2_rl" / "config" / f"{profile}.yaml"
+        expected = OmegaConf.load(rl).run.model.split(":")[0]
+    args = ["pipe", "--batch", "cluster", "--with-eval", "--config", str(config)]
+    result = CliRunner().invoke(lightning35_app, args)
+    assert result.exit_code == 0, (result.output, result.exception)
+    saved = Path(calls[1][1].checkpoint.save)
+    assert saved.name == expected
+    assert calls[2][1].serving.model_path == str(saved)
