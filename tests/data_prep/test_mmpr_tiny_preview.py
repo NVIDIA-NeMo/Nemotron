@@ -16,6 +16,7 @@
 
 import json
 import runpy
+import zipfile
 from pathlib import Path
 
 import pyarrow as pa
@@ -53,3 +54,55 @@ def test_mmpr_tiny_preview_preserves_nested_fields(tmp_path: Path, entrypoint: s
         "answer": "Blue",
         "task_name": "mmpr_tiny",
     }
+
+
+def test_stage_refreshes_a_completed_legacy_preview_once(tmp_path: Path) -> None:
+    xenna = pytest.importorskip("cosmos_xenna.pipelines.v1")
+    from nemotron.data_prep.recipes.rl_omni import setup_rl_omni_run
+    from nemotron.data_prep.stages.context import PipelineContext
+    from nemotron.data_prep.stages.vlm_preference_prep import VlmPreferencePrepStage, VlmPreferencePrepStageConfig
+
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    row = {
+        "prompt": [{"role": "user", "content": "What color?"}],
+        "reward_model": {"ground_truth": "Blue"},
+        "images": [{"path": "images/one.png"}],
+    }
+    pq.write_table(pa.Table.from_pylist([row]), raw / "mmpr_tiny.parquet")
+    with zipfile.ZipFile(raw / "images.zip", "w") as archive:
+        archive.writestr("images/one.png", b"image")
+    output = tmp_path / "output"
+    items, context = setup_rl_omni_run(
+        flavor="tiny",
+        raw_dir=raw,
+        output_dir=output,
+        runs_root=tmp_path / "runs",
+        meta_name="meta_public.json",
+        builder_command=None,
+    )
+    stage = VlmPreferencePrepStage(
+        VlmPreferencePrepStageConfig(), PipelineContext(str(output), run_hash=context.run_hash)
+    )
+    stage.setup(xenna.WorkerMetadata.make_dummy())
+    stage.process_data(items)
+
+    receipt_path = Path(context.receipts_dir) / "shard_000000.json"
+    receipt = json.loads(receipt_path.read_text())
+    preview = Path(receipt["files"]["preview_path"])
+    receipt.pop("preview_version", None)
+    receipt["stats"] = {"total_rows": 1, "invalid_image_field": 1, "missing_question": 1}
+    receipt_path.write_text(json.dumps(receipt))
+    preview.write_text("")
+
+    stage.process_data(items)
+    assert [json.loads(line)["question"] for line in preview.read_text().splitlines()] == ["What color?"]
+    repaired = receipt_path.read_bytes()
+    assert json.loads(repaired)["stats"] == {"total_rows": 1, "preview_rows": 1}
+
+    stage.process_data(items)
+    assert receipt_path.read_bytes() == repaired
+
+    saved_preview = preview.rename(tmp_path / "saved.jsonl")
+    stage.process_data(items)
+    assert preview.read_bytes() == saved_preview.read_bytes()
