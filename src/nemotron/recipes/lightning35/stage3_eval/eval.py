@@ -124,20 +124,20 @@ def build_vllm_command(serving: dict) -> list[str]:
     return cmd
 
 
-def _check_hf_weights(directory: Path) -> None:
-    """Reject Megatron, adapter-only, and incomplete HF exports before serving."""
+def _check_hf_weights(directory: Path) -> dict:
+    """Return the model config after checking that its HF weight files are present."""
     config = directory / "config.json"
     metadata = json.loads(config.read_text()) if config.is_file() else {}
     if metadata.get("model_type") or metadata.get("architectures"):
         for filename in ("model.safetensors", "pytorch_model.bin"):
             weights = directory / filename
             if weights.is_file() and weights.stat().st_size:
-                return
+                return metadata
             index = directory / f"{filename}.index.json"
             if index.is_file():
                 shards = {directory / name for name in json.loads(index.read_text())["weight_map"].values()}
                 if shards and all(shard.is_file() and shard.stat().st_size for shard in shards):
-                    return
+                    return metadata
     raise ValueError(f"Expected a complete Hugging Face checkpoint in {directory}")
 
 
@@ -168,6 +168,31 @@ def _restore_native_layer_layout(hf_config, checkpoint: Path) -> None:
 
 
 @contextmanager
+def _sft_hf_checkpoint(directory: Path, checkpoint: Path, output_dir: Path) -> Iterator[str]:
+    config = _check_hf_weights(directory)
+    run_config = checkpoint / "run_config.yaml"
+    if (
+        config.get("model_type") == "nemotron_h"
+        and (config.get("num_nextn_predict_layers") or 0) > 1
+        and run_config.is_file()
+        and OmegaConf.select(OmegaConf.load(run_config), "model.mtp_use_repeated_layer") is True
+    ):
+        # The training pin exports the repetition count. vLLM needs the number
+        # of physical MTP blocks. Share the original shards and keep saved HF
+        # sidecars intact for other jobs using the same checkpoint.
+        with tempfile.TemporaryDirectory(dir=output_dir, prefix="sft-mtp-") as view:
+            target = Path(view)
+            config["num_nextn_predict_layers"] = 1
+            (target / "config.json").write_text(json.dumps(config, indent=2) + "\n")
+            for entry in directory.iterdir():
+                if entry.name != "config.json":
+                    (target / entry.name).symlink_to(entry.resolve(), target_is_directory=entry.is_dir())
+            yield view
+    else:
+        yield str(directory)
+
+
+@contextmanager
 def _serving_checkpoint(serving: dict, output_dir: Path) -> Iterator[str]:
     """Prepare only the SFT iteration marked complete in this pipeline run."""
     model_path = serving["model_path"]
@@ -188,8 +213,8 @@ def _serving_checkpoint(serving: dict, output_dir: Path) -> Iterator[str]:
     # Bridge can also write an HF sidecar when the training config requests it.
     sidecar = checkpoint / "hf"
     if sidecar.is_dir():
-        _check_hf_weights(sidecar)
-        yield str(sidecar)
+        with _sft_hf_checkpoint(sidecar, checkpoint, output_dir) as model:
+            yield model
         return
 
     from megatron.bridge import AutoBridge
@@ -209,8 +234,8 @@ def _serving_checkpoint(serving: dict, output_dir: Path) -> Iterator[str]:
         _restore_native_layer_layout(bridge.hf_pretrained, checkpoint)
         bridge.export_ckpt(megatron_path=str(checkpoint), hf_path=export_dir)
         normalize_exported_tokenizer_config(export_dir)
-        _check_hf_weights(Path(export_dir))
-        yield export_dir
+        with _sft_hf_checkpoint(Path(export_dir), checkpoint, output_dir) as model:
+            yield model
 
 
 def wait_for_endpoint(base_url: str, timeout_s: int, proc: subprocess.Popen | None = None) -> None:

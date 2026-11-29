@@ -253,3 +253,50 @@ def test_explicit_hf_checkpoint_requires_all_shards(tmp_path):
     (tmp_path / "two").write_bytes(b"b")
     with eval_script._serving_checkpoint(serving, tmp_path) as path:
         assert path == str(tmp_path)
+
+
+@pytest.mark.parametrize(("depth", "repeated", "expected"), [(2, True, 1), (2, False, 2), (0, True, 0)])
+@pytest.mark.parametrize("sidecar", [True, False], ids=["hf-sidecar", "dcp-export"])
+def test_sft_serves_physical_mtp_depth(monkeypatch, tmp_path, depth, repeated, expected, sidecar):
+    root = tmp_path / "sft"
+    checkpoint = root / "iter_0000003"
+    checkpoint.mkdir(parents=True)
+    (root / "latest_checkpointed_iteration.txt").write_text("3\n")
+    OmegaConf.save(
+        {"model": {"mtp_num_layers": depth, "mtp_use_repeated_layer": repeated}}, checkpoint / "run_config.yaml"
+    )
+    config = {
+        "model_type": "nemotron_h",
+        "num_nextn_predict_layers": depth,
+        "mtp_layers_block_type": ["attention", "moe"],
+    }
+    shard = "model-00001-of-00001.safetensors"
+
+    def write_hf(path):
+        (path / "config.json").write_text(json.dumps(config))
+        (path / shard).write_bytes(b"weights")
+        (path / "model.safetensors.index.json").write_text(
+            json.dumps({"weight_map": {"mtp.layers.0.enorm.weight": shard}})
+        )
+
+    saved = checkpoint / "hf"
+    if sidecar:
+        saved.mkdir()
+        write_hf(saved)
+    else:
+        bridge_module = ModuleType("megatron.bridge")
+        bridge_module.AutoBridge = MagicMock()
+        bridge = bridge_module.AutoBridge.from_auto_config.return_value
+        bridge.export_ckpt.side_effect = lambda *, megatron_path, hf_path: write_hf(Path(hf_path))
+        monkeypatch.setitem(sys.modules, "megatron.bridge", bridge_module)
+
+    with eval_script._serving_checkpoint({"model_path": str(root), "checkpoint_format": "megatron"}, tmp_path) as path:
+        served = Path(path)
+        actual = json.loads((served / "config.json").read_text())
+        assert actual == {**config, "num_nextn_predict_layers": expected}
+        assert (served / shard).read_bytes() == b"weights"
+        if sidecar:
+            assert (served / shard).samefile(saved / shard)
+            assert json.loads((saved / "config.json").read_text()) == config
+    if served != saved:
+        assert not served.exists()
