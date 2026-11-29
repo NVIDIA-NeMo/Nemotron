@@ -32,6 +32,7 @@ dependencies = [
     "textual>=0.70.0",
     "ray[default,data]>=2.58.0",
     "fsspec>=2024.0.0",
+    "filelock",
     "numpy>=1.24.0",
     "pyarrow>=14.0.0",
     "xxhash>=3.4.0",
