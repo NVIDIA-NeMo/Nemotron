@@ -3,6 +3,7 @@
 
 import json
 import runpy
+import shlex
 import sys
 import tarfile
 from pathlib import Path
@@ -300,3 +301,54 @@ def test_sft_serves_physical_mtp_depth(monkeypatch, tmp_path, depth, repeated, e
             assert json.loads((saved / "config.json").read_text()) == config
     if served != saved:
         assert not served.exists()
+
+
+@pytest.mark.parametrize("override", [None, "/scratch/site jobs"])
+def test_pipe_binds_its_generated_checkpoint_without_replacing_site_setup(tmp_path, monkeypatch, override):
+    from nemo_run import Packager
+
+    from nemo_runspec.execution import create_slurm_executor
+
+    profile = tmp_path / "env.toml"
+    profile.write_text(
+        '[cluster]\nexecutor = "slurm"\nremote_job_dir = "/shared/jobs"\n'
+        'mounts = ["/datasets:/data"]\nsetup_lines = "module load site"\n'
+    )
+    monkeypatch.setenv("NEMOTRON_ENV_FILE", str(profile))
+    configs = {}
+
+    def capture(job, **kwargs):
+        configs[job.run.recipe.name.split("/")[-1]] = job
+
+    for module in (pretrain, sft, eval_command):
+        monkeypatch.setattr(module, "display_job_config", capture)
+    args = ["pipe", "--batch", "cluster", "--with-eval", "--dry-run"]
+    if override:
+        args.append(f"run.env.remote_job_dir={override}")
+    result = CliRunner().invoke(lightning35_app, args)
+    assert result.exit_code == 0, (result.output, result.exception)
+    shared_path = configs["sft"].checkpoint.save
+    assert Path(shared_path).is_relative_to(override or "/shared/jobs")
+    assert configs["eval"].serving.model_path == shared_path
+
+    for name in ("pretrain", "sft", "eval"):
+        executor = create_slurm_executor(configs[name].run.env, {}, Packager())
+        assert "/datasets:/data" in executor.container_mounts
+        assert "module load site" in executor.setup_lines
+        if name == "pretrain":
+            assert f"{shared_path}:{shared_path}" not in executor.container_mounts
+        else:
+            assert f"{shared_path}:{shared_path}" in executor.container_mounts
+            assert f"mkdir -p -m 700 -- {shlex.quote(shared_path)}" in executor.setup_lines
+
+
+def test_explicit_checkpoint_uses_existing_container_path(stages):
+    calls, _ = stages
+    result = CliRunner().invoke(
+        lightning35_app, ["pipe", "--batch", "cluster", "--with-eval", "checkpoint.save=/mnt/site/checkpoints"]
+    )
+    assert result.exit_code == 0, result.output
+    for _, cfg, _, _ in calls:
+        assert OmegaConf.select(cfg, "run.env.shared_checkpoint_dir") is None
+    assert Path(calls[1][1].checkpoint.save).is_relative_to("/mnt/site/checkpoints")
+    assert calls[2][1].serving.model_path == calls[1][1].checkpoint.save

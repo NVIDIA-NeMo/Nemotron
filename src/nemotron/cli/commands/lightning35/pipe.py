@@ -82,16 +82,21 @@ def _eval_stages(
         # /nemo_run is a different job mount for each stage. Use a private
         # directory on shared storage so concurrent pipelines cannot mix weights.
         cli_options = OmegaConf.from_dotlist(cfg.dotlist)
-        shared_root = (
-            OmegaConf.select(cli_options, "checkpoint.save")
-            or env.get("remote_job_dir")
-            or (env.get("env_vars") or {}).get("NEMO_RUN_DIR")
-        )
+        checkpoint_root = OmegaConf.select(cli_options, "checkpoint.save")
+        remote_job_dir = OmegaConf.select(cli_options, "run.env.remote_job_dir") or env.get("remote_job_dir")
+        shared_root = checkpoint_root or remote_job_dir or (env.get("env_vars") or {}).get("NEMO_RUN_DIR")
         if not shared_root or not Path(shared_root).is_absolute() or Path(shared_root).is_relative_to("/nemo_run"):
             raise typer.BadParameter("--with-eval needs an absolute shared checkpoint.save or remote_job_dir")
         model_path = Path(shared_root) / "lightning35-pipe" / uuid4().hex / "sft"
         checkpoint_format = "megatron"
-        sft_cfg = _stage_config(cfg, [*cfg.dotlist, f"checkpoint.save={json.dumps(str(model_path))}"], cfg.passthrough)
+        sft_overrides = [*cfg.dotlist, f"checkpoint.save={json.dumps(str(model_path))}"]
+        if remote_job_dir and not checkpoint_root:
+            # remote_job_dir is a host path. The SFT and eval containers each
+            # have their own /nemo_run mount. Share only this run's checkpoint.
+            mount = f"run.env.shared_checkpoint_dir={json.dumps(str(model_path))}"
+            sft_overrides.append(mount)
+            overrides.append(mount)
+        sft_cfg = _stage_config(cfg, sft_overrides, cfg.passthrough)
         # The standalone tiny eval uses a Qwen smoke model. The pipeline serves
         # the tiny Lightning SFT model, which uses the Nemotron reasoning format.
         if cfg.config == "tiny" and OmegaConf.select(eval_options, "serving.reasoning_parser") is None:

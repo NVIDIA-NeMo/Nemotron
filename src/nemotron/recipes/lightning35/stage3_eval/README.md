@@ -55,10 +55,11 @@ To run pretraining, SFT, and Gym evaluation as one sequential Slurm experiment:
 uv run nemotron lightning35 pipe --batch MY-CLUSTER --with-eval -t gpqa -t scicode
 ```
 
-The Slurm profile's `remote_job_dir` must be mounted at the same absolute path
-in the SFT and evaluation containers. The pipeline puts the SFT checkpoints in
-a unique directory below it. You can supply another shared root with
-`checkpoint.save=/shared/checkpoints`. Evaluation reads the iteration recorded
+Set the Slurm profile's `remote_job_dir` to a filesystem shared by the compute
+nodes. The pipeline creates a private checkpoint directory below it and mounts
+that directory into the SFT and evaluation containers. To use a path that your
+site already mounts into both containers, set `checkpoint.save=/shared/checkpoints`.
+Evaluation reads the iteration recorded
 by that run's Megatron checkpoint tracker. It uses the iteration's HF sidecar
 when available, or exports that iteration once before starting vLLM. The
 temporary export uses the evaluation output filesystem and needs space for one
