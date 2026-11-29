@@ -47,6 +47,31 @@ uv run nemotron lightning35 eval --run YOUR-CLUSTER gym.limit=5
 uv run nemotron lightning35 eval --dry-run
 ```
 
+## Evaluate after SFT
+
+To run pretraining, SFT, and Gym evaluation as one sequential Slurm experiment:
+
+```bash
+uv run nemotron lightning35 pipe --batch MY-CLUSTER --with-eval -t gpqa -t scicode
+```
+
+The Slurm profile's `remote_job_dir` must be mounted at the same absolute path
+in the SFT and evaluation containers. The pipeline puts the SFT checkpoints in
+a unique directory below it. You can supply another shared root with
+`checkpoint.save=/shared/checkpoints`. Evaluation reads the iteration recorded
+by that run's Megatron checkpoint tracker. It uses the iteration's HF sidecar
+when available, or exports that iteration once before starting vLLM. The
+temporary export uses the evaluation output filesystem and needs space for one
+full copy of the HF model while the evaluation runs.
+
+Use `--eval-model /shared/models/my-hf-checkpoint` to evaluate an existing
+full HF checkpoint after SFT. The `eval.` prefix applies an override only to
+evaluation, including `eval.gym.limit=5` for a smoke test and
+`eval.run.env.container_image=/shared/images/lightning-gym.sqsh` for a prepared
+cluster image. The evaluation image needs vLLM, NeMo Gym, and Megatron-Bridge's
+`AutoBridge.from_auto_config` for conversion from a native SFT checkpoint.
+Add `--dry-run` to inspect the three configurations.
+
 ## Benchmark suite
 
 The published Lightning instruct evaluation uses the Gym-native reference

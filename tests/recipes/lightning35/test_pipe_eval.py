@@ -1,0 +1,208 @@
+# Copyright (c) 2026, NVIDIA CORPORATION. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+import json
+import runpy
+import sys
+import tarfile
+from pathlib import Path
+from types import ModuleType
+from unittest.mock import MagicMock
+
+import nemo_run
+import pytest
+from omegaconf import OmegaConf
+from typer.testing import CliRunner
+
+from nemo_runspec import env
+from nemotron.cli.commands.lightning35 import eval as eval_command
+from nemotron.cli.commands.lightning35 import pretrain, sft
+from nemotron.cli.commands.lightning35._typer_group import lightning35_app
+from nemotron.recipes.lightning35.stage3_eval import eval as eval_script
+
+
+@pytest.fixture
+def stages(monkeypatch):
+    calls = []
+    experiment = MagicMock()
+    experiment.__enter__.return_value = experiment
+    monkeypatch.setattr(nemo_run, "Experiment", lambda name: experiment)
+    monkeypatch.setattr(env, "parse_env", lambda ctx: {"executor": "slurm", "remote_job_dir": "/shared/jobs"})
+
+    def remember(stage):
+        def run(cfg, *, experiment=None):
+            calls.append((stage, OmegaConf.from_dotlist(cfg.ctx.dotlist), cfg.passthrough, experiment))
+
+        return run
+
+    monkeypatch.setattr(pretrain, "_execute_pretrain", remember("pretrain"))
+    monkeypatch.setattr(sft, "_execute_sft", remember("sft"))
+    monkeypatch.setattr(eval_command, "_execute_eval", remember("eval"))
+    return calls, experiment
+
+
+def test_pipe_default_and_optional_eval(stages):
+    calls, exp = stages
+    runner = CliRunner()
+    args = ["pipe", "--batch", "cluster", "train.train_iters=20"]
+    result = runner.invoke(lightning35_app, args)
+    assert result.exit_code == 0, result.output
+    assert [call[0] for call in calls] == ["pretrain", "sft"]
+    exp.run.assert_called_once_with(sequential=True, detach=True)
+
+    calls.clear()
+    exp.reset_mock()
+    result = runner.invoke(lightning35_app, [*args, "--with-eval", "-t", "gpqa", "--task", "scicode"])
+    assert result.exit_code == 0, result.output
+    assert [call[0] for call in calls] == ["pretrain", "sft", "eval"]
+    assert all(call[3] is exp for call in calls)
+    assert all(call[2] == [] for call in calls)
+    exp.run.assert_called_once_with(sequential=True, detach=True)
+    pretrain_cfg, sft_cfg, eval_cfg = [call[1] for call in calls]
+    assert "checkpoint" not in pretrain_cfg
+    assert pretrain_cfg.train.train_iters == sft_cfg.train.train_iters == 20
+    assert "gym" not in pretrain_cfg and "gym" not in sft_cfg
+    assert "train" not in eval_cfg
+    assert eval_cfg.gym.benchmarks == ["gpqa", "scicode"]
+    assert eval_cfg.run.model is None
+    assert eval_cfg.run.env.ntasks_per_node == 1
+    assert eval_cfg.serving.checkpoint_format == "megatron"
+    assert eval_cfg.serving.model_path == sft_cfg.checkpoint.save
+    assert Path(sft_cfg.checkpoint.save).is_relative_to("/shared/jobs/lightning35-pipe")
+
+    calls.clear()
+    exp.reset_mock()
+    result = runner.invoke(lightning35_app, [*args, "--with-eval", "--dry-run"])
+    assert result.exit_code == 0, result.output
+    assert [call[0] for call in calls] == ["pretrain", "sft", "eval"]
+    assert all(call[3] is None for call in calls)
+    assert calls[-1][1].serving.model_path != sft_cfg.checkpoint.save
+    exp.run.assert_not_called()
+
+
+def test_pipe_explicit_hf_checkpoint(stages):
+    calls, _ = stages
+    result = CliRunner().invoke(
+        lightning35_app, ["pipe", "--batch", "cluster", "--with-eval", "--eval-model", "/shared/hf model"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "checkpoint" not in calls[1][1]
+    assert calls[-1][1].serving == {"model_path": "/shared/hf model", "checkpoint_format": "hf"}
+
+
+@pytest.mark.parametrize("eval_image", [None, "/shared/images/lightning-gym.sqsh"])
+def test_pipeline_packages_one_slurm_driver_with_selected_image(monkeypatch, tmp_path, eval_image):
+    experiment = MagicMock()
+    experiment.__enter__.return_value = experiment
+    create_experiment = MagicMock(return_value=experiment)
+    monkeypatch.setattr(nemo_run, "Experiment", create_experiment)
+    monkeypatch.setattr(pretrain, "_execute_pretrain", lambda *a, **kw: None)
+    monkeypatch.setattr(sft, "_execute_sft", lambda *a, **kw: None)
+    monkeypatch.setattr(eval_command, "generate_job_dir", lambda name: tmp_path / "eval")
+    monkeypatch.setattr(eval_command, "build_env_vars", lambda *a: {})
+    profile = tmp_path / "env.toml"
+    profile.write_text(
+        '[cluster]\nexecutor = "slurm"\ngpus_per_node = 8\nremote_job_dir = "/shared/jobs"\n'
+        'container_image = "/shared/images/training.sqsh"\n'
+    )
+    monkeypatch.setenv("NEMOTRON_ENV_FILE", str(profile))
+
+    args = ["pipe", "--batch", "cluster", "--with-eval", "--eval-model", "/models/sft-hf"]
+    if eval_image:
+        args.append(f"eval.run.env.container_image={eval_image}")
+    result = CliRunner().invoke(lightning35_app, args)
+    assert result.exit_code == 0, (result.output, result.exception)
+    create_experiment.assert_called_once_with("lightning35-pipe")
+    experiment.add.assert_called_once()
+    executor = experiment.add.call_args.kwargs["executor"]
+    assert isinstance(executor, nemo_run.SlurmExecutor)
+    assert executor.container_image == (eval_image or eval_command.SPEC.image)
+    assert (executor.nodes, executor.ntasks_per_node, executor.gpus_per_node) == (1, 1, 8)
+    assert executor.launcher is None
+    assert experiment.add.call_args.kwargs["name"] == "lightning35-eval"
+    config = OmegaConf.load(executor.packager.train_path)
+    assert config.serving.model_path == "/models/sft-hf"
+    assert config.serving.checkpoint_format == "hf"
+
+
+@pytest.mark.parametrize("override", ["run.env.executor=lepton", "eval.run.env.executor=dgxcloud"])
+def test_pipeline_rejects_cloud_override_before_any_stage(stages, override):
+    calls, exp = stages
+    result = CliRunner().invoke(lightning35_app, ["pipe", "--batch", "cluster", "--with-eval", override])
+    assert result.exit_code != 0
+    assert "Slurm executor" in result.output
+    assert not calls
+    exp.run.assert_not_called()
+
+
+def test_packaged_eval_worker_serves_selected_hf_model(monkeypatch, tmp_path):
+    from nemo_runspec.packaging import SelfContainedPackager
+
+    model = tmp_path / "hf"
+    model.mkdir()
+    (model / "config.json").write_text('{"model_type": "nemotron_h"}')
+    (model / "model.safetensors").write_bytes(b"weights")
+    config = {
+        "serving": {"model_path": str(model), "checkpoint_format": "hf"},
+        "gym": {"benchmarks": ["gpqa"], "output_dir": str(tmp_path / "out")},
+    }
+    config_path = tmp_path / "config.yaml"
+    OmegaConf.save(OmegaConf.create(config), config_path)
+    packager = SelfContainedPackager(script_path=eval_command.SCRIPT_PATH, train_path=str(config_path))
+    archive = packager.package(Path(__file__).resolve().parents[3], str(tmp_path), "gym")
+    script = tmp_path / "main.py"
+    with tarfile.open(archive) as tar:
+        script.write_bytes(tar.extractfile("main.py").read())
+    main = runpy.run_path(str(script))["main"]
+    worker = main.__globals__
+    serve = MagicMock()
+    benchmark = MagicMock(return_value={"accuracy": 1})
+    monkeypatch.setattr(worker["subprocess"], "Popen", serve)
+    monkeypatch.setitem(worker, "wait_for_endpoint", MagicMock())
+    monkeypatch.setitem(worker, "run_benchmark", benchmark)
+    monkeypatch.setattr(sys, "argv", [str(script), "--config", str(config_path)])
+    main()
+    assert serve.call_args.args[0][:3] == ["vllm", "serve", str(model)]
+    assert benchmark.call_args.args == ("gpqa",)
+    assert benchmark.call_args.kwargs["model_path"] == str(model)
+    assert json.loads((tmp_path / "out" / "summary.json").read_text()) == {"gpqa": {"accuracy": 1}}
+
+
+def test_sft_export_uses_completed_iteration_and_cleans_up(monkeypatch, tmp_path):
+    root = tmp_path / "sft"
+    completed = root / "iter_0000003"
+    completed.mkdir(parents=True)
+    (root / "iter_0000004").mkdir()
+    (root / "latest_checkpointed_iteration.txt").write_text("3\n")
+    bridge_module = ModuleType("megatron.bridge")
+    bridge_module.AutoBridge = MagicMock()
+    bridge = bridge_module.AutoBridge.from_auto_config.return_value
+
+    def export(*, megatron_path, hf_path):
+        assert Path(megatron_path) == completed
+        (Path(hf_path) / "config.json").write_text('{"model_type": "nemotron_h"}')
+        (Path(hf_path) / "model.safetensors").write_bytes(b"weights")
+
+    bridge.export_ckpt.side_effect = export
+    monkeypatch.setitem(sys.modules, "megatron.bridge", bridge_module)
+    with eval_script._serving_checkpoint({"model_path": str(root), "checkpoint_format": "megatron"}, tmp_path) as path:
+        assert (Path(path) / "model.safetensors").is_file()
+    bridge_module.AutoBridge.from_auto_config.assert_called_once_with(
+        megatron_path=str(completed),
+        hf_model_id="nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+        trust_remote_code=True,
+    )
+    assert not Path(path).exists()
+
+
+def test_explicit_hf_checkpoint_requires_all_shards(tmp_path):
+    serving = {"model_path": str(tmp_path), "checkpoint_format": "hf"}
+    (tmp_path / "config.json").write_text('{"model_type": "nemotron_h"}')
+    (tmp_path / "model.safetensors.index.json").write_text(json.dumps({"weight_map": {"a": "one", "b": "two"}}))
+    (tmp_path / "one").write_bytes(b"a")
+    with pytest.raises(ValueError, match="complete Hugging Face checkpoint"):
+        with eval_script._serving_checkpoint(serving, tmp_path):
+            pytest.fail("incomplete export passed validation")
+    (tmp_path / "two").write_bytes(b"b")
+    with eval_script._serving_checkpoint(serving, tmp_path) as path:
+        assert path == str(tmp_path)
