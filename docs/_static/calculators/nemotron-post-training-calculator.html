@@ -873,8 +873,11 @@
     Object.assign(decision8bModel, {
       key: "decision-8b",
       name: "NVIDIA Nemotron-3.5-Decision-8B",
-      source_url: "https://huggingface.co/nvidia/Nemotron-Labs-Diffusion-8B-Base",
-      config_source_url: "https://huggingface.co/nvidia/Nemotron-Labs-Diffusion-8B-Base/blob/main/config.json",
+      // The Hugging Face checkpoint is not public yet. Until it is, both links point to NeMo AutoModel at the commit
+      // used for the benchmarks: the native NemotronForDecision model (model_type ministral3) and the guide that lists
+      // its architecture (34 layers, hidden 4096, 32/8 heads, head dim 128, 7.42B decoder parameters).
+      source_url: "https://github.com/NVIDIA-NeMo/Automodel/blob/1767e5230e14d33ec24ab745ac04b5869a9e16f4/nemo_automodel/components/models/nemotron_decision/model.py",
+      config_source_url: "https://github.com/NVIDIA-NeMo/Automodel/blob/1767e5230e14d33ec24ab745ac04b5869a9e16f4/docs/guides/decision/nemotron-3-5-decision.mdx",
       recipe_source_url: "https://github.com/NVIDIA-NeMo/Automodel/blob/1767e5230e14d33ec24ab745ac04b5869a9e16f4/examples/decision/nemotron_decision_soc_triage_lora.yaml",
       active_parameters_b: 8.49,
       total_parameters_b: 8.49,
