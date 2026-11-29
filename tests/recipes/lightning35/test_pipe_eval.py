@@ -168,6 +168,53 @@ def test_packaged_eval_worker_serves_selected_hf_model(monkeypatch, tmp_path):
     assert json.loads((tmp_path / "out" / "summary.json").read_text()) == {"gpqa": {"accuracy": 1}}
 
 
+@pytest.mark.parametrize(
+    ("saved_pattern", "provider_mtp", "unified_mtp", "expected_mtp"),
+    [("M*EE", "E*", None, "E*"), ("MEM*", None, None, "*E"), ("M*", "E*", "*E", "*E")],
+)
+def test_sft_export_preserves_native_layer_order(
+    monkeypatch, tmp_path, saved_pattern, provider_mtp, unified_mtp, expected_mtp
+):
+    from transformers import AutoConfig, NemotronHConfig
+
+    checkpoint = tmp_path / "iter_0000003"
+    checkpoint.mkdir()
+    (tmp_path / "latest_checkpointed_iteration.txt").write_text("3")
+    config = NemotronHConfig(
+        hybrid_override_pattern="MEM*", mtp_hybrid_override_pattern="*E", num_nextn_predict_layers=1, hidden_size=512
+    )
+    bridge = MagicMock(hf_pretrained=config)
+
+    def export(*, megatron_path, hf_path):
+        assert Path(megatron_path) == checkpoint
+        config.save_pretrained(hf_path)
+        (Path(hf_path) / "model.safetensors").write_bytes(b"weights")
+
+    bridge.export_ckpt.side_effect = export
+    bridge_module = ModuleType("megatron.bridge")
+    bridge_module.AutoBridge = MagicMock()
+    bridge_module.AutoBridge.from_auto_config.return_value = bridge
+    monkeypatch.setitem(sys.modules, bridge_module.__name__, bridge_module)
+
+    provider = MagicMock(mtp_hybrid_override_pattern=provider_mtp)
+    loader = ModuleType("megatron.bridge.training.model_load_save")
+    loader.load_model_config = MagicMock(return_value=(provider, None))
+    mapper = ModuleType("megatron.bridge.models.nemotronh.nemotron_h_bridge")
+    mapped = {"hybrid_override_pattern": saved_pattern, "mtp_hybrid_override_pattern": unified_mtp}
+    mapper.NemotronHBridge = MagicMock()
+    mapper.NemotronHBridge.megatron_to_hf_config.return_value = mapped
+    monkeypatch.setitem(sys.modules, loader.__name__, loader)
+    monkeypatch.setitem(sys.modules, mapper.__name__, mapper)
+
+    serving = {"model_path": str(tmp_path), "checkpoint_format": "megatron"}
+    with eval_script._serving_checkpoint(serving, tmp_path) as path:
+        saved = AutoConfig.from_pretrained(path, local_files_only=True)
+    assert saved.hybrid_override_pattern == saved_pattern
+    assert saved.num_hidden_layers == len(saved_pattern)
+    assert saved.mtp_hybrid_override_pattern == expected_mtp
+    assert saved.hidden_size == 512
+
+
 def test_sft_export_uses_completed_iteration_and_cleans_up(monkeypatch, tmp_path):
     root = tmp_path / "sft"
     completed = root / "iter_0000003"

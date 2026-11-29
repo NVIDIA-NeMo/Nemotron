@@ -141,6 +141,32 @@ def _check_hf_weights(directory: Path) -> None:
     raise ValueError(f"Expected a complete Hugging Face checkpoint in {directory}")
 
 
+def _restore_native_layer_layout(hf_config, checkpoint: Path) -> None:
+    """Keep the saved SFT topology when Bridge projects onto a native HF config."""
+    if getattr(hf_config, "model_type", None) != "nemotron_h" or not hasattr(hf_config, "layers_block_type"):
+        return
+
+    from megatron.bridge.models.nemotronh.nemotron_h_bridge import NemotronHBridge
+    from megatron.bridge.training.model_load_save import load_model_config
+
+    provider, _ = load_model_config(str(checkpoint))
+    layout = NemotronHBridge.megatron_to_hf_config(provider)
+    # Bridge emits the legacy pattern names. Native HF reads the corresponding
+    # lists, so from_auto_config can keep the reference model's layout instead.
+    if not layout.get("hybrid_override_pattern"):
+        return
+    patterns = {"hybrid_override_pattern": layout["hybrid_override_pattern"]}
+    mtp_pattern = layout.get("mtp_hybrid_override_pattern") or getattr(provider, "mtp_hybrid_override_pattern", None)
+    if hf_config.num_nextn_predict_layers and mtp_pattern:
+        patterns["mtp_hybrid_override_pattern"] = mtp_pattern
+    if all(getattr(hf_config, key, None) == value for key, value in patterns.items()):
+        return
+    native = type(hf_config)(**patterns)
+    hf_config.layers_block_type = native.layers_block_type
+    if "mtp_hybrid_override_pattern" in patterns:
+        hf_config.mtp_layers_block_type = native.mtp_layers_block_type
+
+
 @contextmanager
 def _serving_checkpoint(serving: dict, output_dir: Path) -> Iterator[str]:
     """Prepare only the SFT iteration marked complete in this pipeline run."""
@@ -180,6 +206,7 @@ def _serving_checkpoint(serving: dict, output_dir: Path) -> Iterator[str]:
             hf_model_id="nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
             trust_remote_code=True,
         )
+        _restore_native_layer_layout(bridge.hf_pretrained, checkpoint)
         bridge.export_ckpt(megatron_path=str(checkpoint), hf_path=export_dir)
         normalize_exported_tokenizer_config(export_dir)
         _check_hf_weights(Path(export_dir))
