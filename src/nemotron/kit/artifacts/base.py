@@ -259,8 +259,9 @@ class Artifact(BaseModel):
         metadata_file_path = output_dir / "metadata.json"
         temp_path = output_dir / ".metadata.json.tmp"
 
+        artifact_data = self.model_dump(mode="json")
         with open(temp_path, "w") as f:
-            json.dump(self.model_dump(mode="json"), f, indent=2, default=str)
+            json.dump(artifact_data, f, indent=2, default=str)
 
         # Atomic rename
         temp_path.rename(metadata_file_path)
@@ -285,9 +286,9 @@ class Artifact(BaseModel):
 
         # Publish to registry if initialized (skip when tracker already published)
         if not tracker_published:
-            self._publish_to_registry(name, output_dir)
+            self._publish_to_registry(name, output_dir, artifact_data["metadata"])
 
-    def _publish_to_registry(self, name: str | None, output_dir: Path) -> None:
+    def _publish_to_registry(self, name: str | None, output_dir: Path, metadata: dict[str, Any]) -> None:
         """Publish artifact to registry if initialized."""
         try:
             from nemo_runspec.artifact_registry import _registry, get_artifact_registry
@@ -298,7 +299,7 @@ class Artifact(BaseModel):
             if _registry.backend != "wandb":
                 registry = get_artifact_registry()
                 artifact_name = name or self.type
-                version = registry.publish(artifact_name, output_dir, metadata=self.metadata)
+                version = registry.publish(artifact_name, output_dir, metadata=metadata)
                 self._name = artifact_name
                 self._version = version.version
         except ImportError:
