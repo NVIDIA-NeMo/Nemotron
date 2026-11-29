@@ -289,11 +289,11 @@ def _build_preview_jsonl(parquet_path: Path, output_dir: Path, preview_path: Pat
     """
     import pandas as pd
 
-    df = pd.read_parquet(parquet_path)
+    # Arrow-backed columns return nested prompts and images as Python lists.
+    preview_df = pd.read_parquet(parquet_path, columns=["prompt", "reward_model", "images"], dtype_backend="pyarrow")
     stats: Counter[str] = Counter()
-    stats["total_rows"] = len(df)
+    stats["total_rows"] = len(preview_df)
 
-    preview_df = df[["prompt", "reward_model", "images"]]
     with preview_path.open("w", encoding="utf-8") as fout:
         for prompt_value, reward_model_value, images_value in preview_df.itertuples(
             index=False, name=None
