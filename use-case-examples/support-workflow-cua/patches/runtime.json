@@ -1,0 +1,24 @@
+{
+  "nemo_rl/models/automodel/setup.py": {
+    "before": "14305431d4fb25fdadd1d72e09bfa3c1f92efb7e53d275640a3c41e26486b575",
+    "after": "73302db803536cb2f1297534ac493bbb98dba46a94e716371e41990972d33956",
+    "patch": "lora-storage.patch"
+  },
+  "3rdparty/Automodel-workspace/Automodel/nemo_automodel/components/models/nemotron_omni/model.py": {
+    "before": "f191f754dc5a59eea7184ac18f6c1d55821f40021a980fba2f75c4b9d29106d2",
+    "after": "9434f7944d262a1b68b08df3c9a09e1b2f215eefcea15e6a855122b4fd72c9ac",
+    "patch": "omni-packed-pixels.patch",
+    "repo": "3rdparty/Automodel-workspace/Automodel",
+    "revision": "b916107a5ce8e77a3f18682f8b0eaa46a4b54389"
+  },
+  "nemo_rl/models/policy/workers/automodel_policy_worker.py": {
+    "before": "d87c8ac7eaacda757486c4592cdf86644a8e23c39b4162df318d2814bfb82540",
+    "after": "71866a3e89d8de2f3cc7f785495609edbb34709cfacb2b43509f76fa0da59e8e",
+    "patch": "staged-merged-refit.patch"
+  },
+  "nemo_rl/models/automodel/checkpoint.py": {
+    "before": "dc2492630b194c0decfba666c2e62a1dd1bf7b852a62a19d2ae61ff525b347b9",
+    "after": "61cfd88aa15c0fe491a94f03af46ff6d92d57f6d594d88d32370c29c2456fd80",
+    "patch": "restore-fused-adam.patch"
+  }
+}

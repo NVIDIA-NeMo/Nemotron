@@ -1,0 +1,8 @@
+vendor
+cache
+data
+runs
+artifacts
+__pycache__
+.pytest_cache
+.ipynb_checkpoints

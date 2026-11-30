@@ -1,0 +1,11 @@
+ipykernel==6.30.1
+jupyterlab==4.4.10
+nbformat==5.10.4
+matplotlib==3.10.7
+pandas==2.3.3
+Pillow==13.0.0
+PyYAML==6.0.3
+httpx==0.28.1
+huggingface-hub==1.1.5
+playwright==1.65.2
+tensorboard==2.20.0

@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Support Desk Lab · Case workbench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#192d42;font:16px Arial,sans-serif}header{padding:12px 20px;background:#182d42;color:white;font-size:20px}main{display:grid;grid-template-columns:204px 1fr;gap:12px;padding:12px}aside,article{background:white;padding:12px;border:1px solid #c4ccd5;border-radius:6px}h2,h3{margin:0 0 8px}h2{font-size:20px}h3{font-size:17px}p{margin:6px 0;line-height:1.35}button,input,textarea{font:inherit}button{cursor:pointer;padding:7px 10px;background:#f1f5fa;border:1px solid #8698aa;border-radius:4px;color:#18304b}button:focus,input:focus,textarea:focus{outline:2px solid #1867a8}button.active,.customer.selected{background:#d2e8fa;border-color:#24669a}.customer{display:block;margin-top:6px;width:100%;text-align:left}.customer small{display:block;color:#38516a}nav{display:flex;gap:6px;margin:10px 0 12px}input:not([type=radio]),textarea{width:100%;padding:7px;border:1px solid #899aaa;border-radius:4px}label,legend{font-weight:bold;font-size:14px}table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}th,td{text-align:left;border-bottom:1px solid #d3dbe3;padding:5px 6px}th{background:#edf2f6}.detail{background:#edf4fa;padding:8px 12px;border-radius:4px;margin-top:8px}.choice{display:flex;gap:5px}.choice label{padding:7px 12px;border:1px solid #91a5b6;border-radius:4px;cursor:pointer}.choice label:has(:checked){background:#d2e8fa}fieldset{margin:6px 0;padding:4px 0;border:0}#requestForm>label{display:block;margin:6px 0 3px}#save{background:#196443;color:white}#confirmation{color:#165739;font-weight:bold;margin:10px 0}#formError{color:#b42318;font-weight:bold;margin:8px 0}#savedRecords{padding-left:20px;font-size:14px}button.ref{padding:3px 9px;color:#104e7f}
+</style>
+<header>Support Desk Lab · Case workbench</header><main><aside><h3>Accounts</h3><label for="search">Find a company or site</label><input id="search"><div id="customers"></div></aside>
+<article><p id="empty">Choose a customer site to open its case queue.</p><div id="details" hidden>
+<h2 id="customerName"></h2><div>Account <span id="accountId"></span> · Site code <b id="siteCode"></b></div>
+<nav><button data-tab="cases">Cases</button><button data-tab="routing">Routing policy</button><button data-tab="form">New request</button></nav>
+<section id="cases"><div><button data-kind="billing">Billing queue</button> <button data-kind="access">Access queue</button></div>
+<table><thead><tr><th>Case</th><th>Status</th><th>Request linked?</th><th>Due day</th><th>Seats affected</th></tr></thead><tbody id="caseRows"></tbody></table>
+<div class="detail" id="caseDetails">Open a case number to view its note and dispatch information.</div></section>
+<section id="routing" hidden><h3>Site dispatch policy</h3><p>Use the duty contact for the case queue at the time the case opened. All times are site local. The late shift begins at 14:00.</p>
+<table><thead><tr><th>Queue</th><th>Early shift</th><th>Late shift</th></tr></thead><tbody id="directory"></tbody></table>
+<p><b>Priority</b></p><table><thead><tr><th>Workaround available?</th><th>Fewer than 40 seats</th><th>40 seats or more</th></tr></thead><tbody><tr><td>Yes</td><td>Low</td><td>Normal</td></tr><tr><td>No</td><td>Normal</td><td>Urgent</td></tr></tbody></table>
+<p><b>Dispatch subject</b> · Enter this account’s site code (shown above), a slash, and the case number, without spaces. Example: ZZ17/B321.</p></section>
+<section id="form" hidden><h3>New support request</h3><form id="requestForm" novalidate>
+<label for="contact">Contact email</label><input id="contact" required autocomplete="off">
+<label for="issue">Issue details</label><textarea id="issue" rows="2" required></textarea>
+<label for="subject">Subject</label><input id="subject" required autocomplete="off">
+<fieldset id="priority"><legend>Priority (select one)</legend><div class="choice"><label><input type="radio" name="priority" value="Normal" required>Normal</label><label><input type="radio" name="priority" value="Urgent" required>Urgent</label><label><input type="radio" name="priority" value="Low" required>Low</label></div></fieldset>
+<button id="save">Save request</button></form><div id="formError" role="alert"></div><div id="confirmation" role="status"></div><ol id="savedRecords"></ol></section></div></article></main>
+<script>
+const customers=__CUSTOMERS__;
+const id=name=>document.getElementById(name);
+let selected=null, kind='billing', activeTab='none', activeCase=null;
+window.appRecords=[];
+function cell(row,value){const item=document.createElement('td');item.textContent=value;row.append(item);return item;}
+function tab(which){activeTab=which;for(const x of ['cases','routing','form'])id(x).hidden=x!==which;
+ for(const b of document.querySelectorAll('[data-tab]'))b.classList.toggle('active',b.dataset.tab===which);}
+function renderCustomers(){const list=id('customers');list.replaceChildren();
+ for(const c of customers.filter(c=>(c.name+' '+c.site).toLowerCase().includes(id('search').value.toLowerCase()))){
+ const b=document.createElement('button');b.type='button';b.className='customer'+(selected===c?' selected':'');b.textContent=c.name;
+ const site=document.createElement('small');site.textContent=c.site+' site';b.append(site);b.onclick=()=>selectCustomer(c);list.append(b);}}
+function showCase(c){activeCase=c;id('caseDetails').replaceChildren();
+ for(const line of ['Case '+c.ref+' · '+c.kind,'Case note: '+c.note,'Case owner: '+c.owner,'Opened: '+c.opened+' local · Workaround available: '+(c.workaround?'Yes':'No')]){
+ const p=document.createElement('p');p.textContent=line;id('caseDetails').append(p);}}
+function showQueue(k){kind=k;activeCase=null;id('caseRows').replaceChildren();id('caseDetails').textContent='Open a case number to view its note and dispatch information.';
+ for(const b of document.querySelectorAll('[data-kind]'))b.classList.toggle('active',b.dataset.kind===k);
+ for(const c of selected.cases.filter(c=>c.kind===k)){const row=id('caseRows').insertRow();const b=document.createElement('button');
+ b.className='ref';b.textContent=c.ref;b.onclick=()=>showCase(c);cell(row,'').append(b);for(const v of [c.status,c.linked?'Yes':'No',c.due,c.seats])cell(row,v);}}
+function selectCustomer(c){selected=c;id('empty').hidden=true;id('details').hidden=false;id('customerName').textContent=c.name+' · '+c.site+' site';id('siteCode').textContent=c.code;id('accountId').textContent=c.customer_id;id('directory').replaceChildren();
+ for(const [queue,duty] of Object.entries(c.teams)){const r=id('directory').insertRow();cell(r,queue);cell(r,duty.early);cell(r,duty.late);}
+ id('requestForm').reset();id('formError').textContent='';id('confirmation').textContent='';id('savedRecords').replaceChildren();
+ for(const r of window.appRecords.filter(r=>r.customer_id===c.customer_id)){const li=document.createElement('li');li.textContent=r.subject+' · '+r.priority;id('savedRecords').append(li);}
+ showQueue('billing');tab('cases');renderCustomers();}
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.tab);
+for(const b of document.querySelectorAll('[data-kind]'))b.onclick=()=>showQueue(b.dataset.kind);
+id('search').oninput=renderCustomers;
+id('requestForm').onsubmit=e=>{e.preventDefault();const form=e.currentTarget;const checked=form.querySelector('input[name="priority"]:checked');
+ const missing=[];if(!id('contact').value.trim())missing.push('contact');if(!id('issue').value.trim())missing.push('issue');if(!id('subject').value.trim())missing.push('subject');if(!checked)missing.push('priority');
+ if(missing.length){id('formError').textContent='Missing required field(s): '+missing.join(', ');id('confirmation').textContent='';return;}
+ id('formError').textContent='';
+ const r={customer_id:selected.customer_id,contact:id('contact').value,issue:id('issue').value,priority:checked.value,subject:id('subject').value};window.appRecords.push(r);
+ id('confirmation').textContent='Saved request #'+window.appRecords.length+' for '+selected.name+' · '+selected.site;
+ const li=document.createElement('li');li.textContent=r.subject+' · '+r.priority+' · '+r.contact;id('savedRecords').append(li);};
+window.__uiState=()=>({
+ selected:selected?selected.customer_id:null,tab:activeTab,queue:selected?kind:null,
+ active_case:activeCase?activeCase.ref:null,search:id('search').value,
+ contact:id('contact').value,issue:id('issue').value,subject:id('subject').value,
+ priority:(document.querySelector('input[name="priority"]:checked')||{}).value||null,
+ confirmation:id('confirmation').textContent,form_error:id('formError').textContent,
+ saved_count:id('savedRecords').children.length,scroll_y:Math.round(window.scrollY),
+ focused:document.activeElement?document.activeElement.id||document.activeElement.tagName:null
+});
+renderCustomers();
+</script></html>

@@ -1,0 +1,298 @@
+{
+  "defaults": "/opt/nemo-rl/examples/nemo_gym/nemotron-3.5-super-vl/workplace_assistant_automodel.yaml",
+  "cluster": {
+    "num_nodes": 1,
+    "gpus_per_node": 8
+  },
+  "grpo": {
+    "num_prompts_per_step": 2,
+    "num_generations_per_prompt": 8,
+    "max_rollout_turns": 1,
+    "max_num_steps": 50,
+    "max_num_epochs": null,
+    "normalize_rewards": false,
+    "use_leave_one_out_baseline": true,
+    "advantage_clip_low": -2.0,
+    "advantage_clip_high": 2.0,
+    "use_dynamic_sampling": false,
+    "dynamic_sampling_max_gen_batches": 6,
+    "seq_logprob_error_threshold": 5.0,
+    "skip_reference_policy_logprobs_calculation": true,
+    "deduplicate_multimodal_data": false,
+    "val_period": 10,
+    "val_at_start": true,
+    "val_at_end": true,
+    "val_num_generations_per_prompt": 1,
+    "max_val_samples": null,
+    "val_batch_size": null,
+    "overlong_filtering": true,
+    "reward_shaping": {
+      "enabled": false
+    },
+    "reward_scaling": {
+      "enabled": false
+    },
+    "async_grpo": {
+      "enabled": false,
+      "in_flight_weight_updates": false
+    }
+  },
+  "loss_fn": {
+    "reference_policy_kl_penalty": 0.0,
+    "use_on_policy_kl_approximation": false,
+    "use_importance_sampling_correction": true,
+    "truncated_importance_sampling_type": "icepop",
+    "truncated_importance_sampling_ratio": 5.0,
+    "truncated_importance_sampling_ratio_min": 0.5,
+    "ratio_clip_min": 0.2,
+    "ratio_clip_max": 0.28,
+    "ratio_clip_c": 3.0,
+    "positive_example_nll_weight": 0.0
+  },
+  "checkpointing": {
+    "enabled": true,
+    "metric_name": "val:accuracy",
+    "higher_is_better": true,
+    "keep_top_k": null,
+    "save_period": 10,
+    "save_optimizer": true,
+    "checkpoint_must_save_by": null
+  },
+  "policy": {
+    "is_vlm": true,
+    "tokenizer": {
+      "chat_template_kwargs": {
+        "enable_thinking": false,
+        "truncate_history_thinking": false
+      }
+    },
+    "hf_config_overrides": {
+      "num_nextn_predict_layers": 0
+    },
+    "precision": "bfloat16",
+    "train_global_batch_size": 16,
+    "train_micro_batch_size": 1,
+    "logprob_batch_size": 1,
+    "logprob_chunk_size": 512,
+    "max_total_sequence_length": 32768,
+    "make_sequence_length_divisible_by": 64,
+    "offload_optimizer_for_logprob": true,
+    "offload_optimizer_for_refit": true,
+    "offload_policy_before_refit": false,
+    "refit_buffer_size_gb": 0.0625,
+    "dynamic_batching": {
+      "enabled": false
+    },
+    "sequence_packing": {
+      "enabled": false
+    },
+    "optimizer": {
+      "name": "transformer_engine.pytorch.optimizers.fused_adam.FusedAdam",
+      "kwargs": {
+        "lr": 5e-06,
+        "weight_decay": 0.01,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "eps": 1e-08,
+        "master_weights": true,
+        "store_param_remainders": true,
+        "exp_avg_dtype": "torch.bfloat16",
+        "exp_avg_sq_dtype": "torch.bfloat16"
+      }
+    },
+    "automodel_cfg": {
+      "enabled": true,
+      "env_vars": {
+        "TUTORIAL_STAGE_REFIT_FROM_CPU": "1"
+      },
+      "tensor_parallel_size": 1,
+      "context_parallel_size": 1,
+      "expert_parallel_size": 8,
+      "cpu_offload": false,
+      "sequence_parallel": false,
+      "activation_checkpointing": true,
+      "checkpoint": {
+        "model_save_format": "safetensors",
+        "save_consolidated": "every",
+        "single_rank_consolidation": false
+      },
+      "moe_parallelizer": {
+        "ignore_router_for_ac": true,
+        "reshard_after_forward": true
+      },
+      "lora_cfg": {
+        "enabled": true,
+        "dim": 16,
+        "alpha": 32,
+        "match_all_linear": false,
+        "target_modules": [],
+        "exclude_modules": [
+          "*vision_tower*",
+          "*vision_model*",
+          "*vision_projector*",
+          "*mlp1*",
+          "*audio*",
+          "*sound*",
+          "*lm_head*",
+          "*out_proj*"
+        ],
+        "dropout": 0.0,
+        "dropout_position": "post",
+        "lora_A_init": "xavier",
+        "use_triton": false
+      },
+      "automodel_kwargs": {
+        "freeze_config": {
+          "freeze_embeddings": true,
+          "freeze_vision_tower": true,
+          "freeze_audio_tower": true,
+          "freeze_language_model": false
+        },
+        "backend": {
+          "_target_": "nemo_automodel.components.models.common.utils.BackendConfig",
+          "attn": "te",
+          "linear": "te",
+          "rms_norm": "torch_fp32",
+          "experts": "gmm",
+          "dispatcher": "hybridep",
+          "fake_balanced_gate": false,
+          "rope_fusion": false,
+          "enable_hf_state_dict_adapter": true
+        }
+      }
+    },
+    "megatron_cfg": {
+      "enabled": false
+    },
+    "generation": {
+      "backend": "vllm",
+      "lora_refit_mode": "merged",
+      "max_new_tokens": 256,
+      "temperature": 0.8,
+      "top_p": 1.0,
+      "top_k": null,
+      "val_temperature": 0.0,
+      "val_top_p": 1.0,
+      "val_top_k": null,
+      "bad_words": [
+        "<image>",
+        "<img>",
+        "</img>",
+        "<so_embedding>",
+        "<so_start>",
+        "<so_end>"
+      ],
+      "colocated": {
+        "enabled": true,
+        "resources": {
+          "num_nodes": null,
+          "gpus_per_node": null
+        }
+      },
+      "vllm_cfg": {
+        "async_engine": true,
+        "expose_http_server": true,
+        "tensor_parallel_size": 8,
+        "expert_parallel_size": 8,
+        "pipeline_parallel_size": 1,
+        "gpu_memory_utilization": 0.65,
+        "max_model_len": 32768,
+        "cap_max_tokens_to_context": true,
+        "enforce_eager": true,
+        "enable_prefix_caching": false,
+        "skip_tokenizer_init": false,
+        "logprobs_mode": "raw_logprobs",
+        "http_server_serving_chat_kwargs": {
+          "enable_auto_tools": true,
+          "tool_parser": "qwen3_coder",
+          "reasoning_parser": "nemotron_v3",
+          "default_chat_template_kwargs": {
+            "enable_thinking": false,
+            "truncate_history_thinking": false
+          }
+        }
+      },
+      "vllm_kwargs": {
+        "moe_backend": "triton",
+        "mamba_ssm_cache_dtype": "float32",
+        "limit_mm_per_prompt": {
+          "image": 25
+        },
+        "skip_mm_profiling": true,
+        "mm_processor_cache_gb": 0,
+        "max_num_batched_tokens": 32768,
+        "max_num_seqs": 4,
+        "kernel_config": {
+          "enable_flashinfer_autotune": false
+        }
+      }
+    }
+  },
+  "data": {
+    "_override_": true,
+    "max_input_seq_length": null,
+    "shuffle": false,
+    "num_workers": 0,
+    "use_multiple_dataloader": false,
+    "train": {},
+    "validation": {},
+    "default": {
+      "dataset_name": "NemoGymDataset",
+      "env_name": "nemo_gym",
+      "prompt_file": null,
+      "system_prompt_file": null,
+      "processor": "nemo_gym_data_processor"
+    }
+  },
+  "env": {
+    "_override_": true,
+    "should_use_nemo_gym": true,
+    "should_log_nemo_gym_responses": false,
+    "should_mask_flagged_samples": true,
+    "nemo_gym": {
+      "is_trajectory_collection": false,
+      "skip_venv_if_present": true,
+      "pad_dynamic_image_shapes": true,
+      "policy_max_input_tokens": 32768,
+      "port_range_low": 5000,
+      "port_range_high": 5999,
+      "config_paths": [
+        "responses_api_models/vllm_model/configs/vllm_model_for_training.yaml",
+        "responses_api_agents/tutorial_support/configs/support_workflow.yaml"
+      ],
+      "policy_model": {
+        "responses_api_models": {
+          "vllm_model": {
+            "uses_reasoning_parser": true,
+            "chat_template_kwargs": {
+              "enable_thinking": false,
+              "truncate_history_thinking": false
+            }
+          }
+        }
+      },
+      "support_workflow_agent": {
+        "responses_api_agents": {
+          "tutorial_support": {
+            "partial_credit_on_train": true,
+            "reward_mode": "shaped_v5",
+            "max_steps": 24,
+            "max_episode_seconds": 180,
+            "max_concurrent_episodes": 4,
+            "max_output_tokens": 256
+          }
+        }
+      }
+    }
+  },
+  "logger": {
+    "wandb_enabled": false,
+    "tensorboard_enabled": true,
+    "mlflow_enabled": false,
+    "swanlab_enabled": false,
+    "monitor_gpus": false,
+    "num_val_samples_to_print": 0
+  }
+}

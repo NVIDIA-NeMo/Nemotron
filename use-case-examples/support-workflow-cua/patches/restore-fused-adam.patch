@@ -1,0 +1,65 @@
+--- a/nemo_rl/models/automodel/checkpoint.py
++++ b/nemo_rl/models/automodel/checkpoint.py
+@@ -17,6 +17,7 @@
+ for saving and loading model checkpoints in Automodel policy workers.
+ """
+ 
++import json
+ import logging
+ import os
+ import tempfile
+@@ -39,6 +40,22 @@
+ from transformers import AutoTokenizer
+ 
+ logger = logging.getLogger(__name__)
++
++
++def _prepare_native_fused_adam(optimizer: torch.optim.Optimizer) -> None:
++    """Populate the DCP load template for Transformer Engine's lazy Adam state."""
++    for group in optimizer.param_groups:
++        if not group["params"]:
++            continue
++        # The value must be overwritten by the saved group counter on every rank.
++        group["step"] = (
++            torch.full((1,), -1, dtype=torch.int, device=group["params"][0].device)
++            if optimizer.capturable else -1
++        )
++        for param in group["params"]:
++            if not optimizer.state[param]:
++                remainders = optimizer.store_param_remainders and param.dtype == torch.bfloat16
++                optimizer.initialize_state(param, remainders)
+ 
+ 
+ def _resolve_lora_adapter_dir(restore_from: str) -> str:
+@@ -454,6 +471,13 @@
+ 
+         # load optimizer
+         if optimizer_path and optimizer is not None:
++            native_fused_adam = (
++                self.checkpointer.config.is_peft and self.moe_mesh is not None
++                and type(optimizer).__module__ == "transformer_engine.pytorch.optimizers.fused_adam"
++                and type(optimizer).__name__ == "FusedAdam"
++            )
++            if native_fused_adam:
++                _prepare_native_fused_adam(optimizer)
+             self.check_master_weight_dtypes(model, optimizer, optimizer_path)
+             self.checkpointer.load_optimizer(
+                 optimizer=optimizer,
+@@ -461,6 +485,17 @@
+                 weights_path=optimizer_path,
+                 scheduler=scheduler,
+             )
++
++            if native_fused_adam:
++                steps = [int(g["step"]) for g in optimizer.param_groups if g["params"]]
++                if not steps or any(step <= 0 for step in steps):
++                    raise RuntimeError(f"Optimizer checkpoint did not restore Adam group counters: {steps}")
++                info_path = os.path.join(os.path.dirname(os.path.dirname(optimizer_path)), "training_info.json")
++                with open(info_path, encoding="utf-8") as file:
++                    expected_step = json.load(file)["total_steps"]
++                if any(step != expected_step for step in steps):
++                    raise RuntimeError(f"Restored Adam steps {steps} disagree with trainer step {expected_step}")
++                print(f"Restored FusedAdam group steps {steps} from {optimizer_path}", flush=True)
+ 
+     def check_master_weight_dtypes(
+         self,

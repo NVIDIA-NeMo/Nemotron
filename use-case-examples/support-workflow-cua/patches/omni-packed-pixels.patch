@@ -1,0 +1,33 @@
+--- a/nemo_automodel/components/models/nemotron_omni/model.py
++++ b/nemo_automodel/components/models/nemotron_omni/model.py
+@@ -745,12 +745,29 @@
+         if pixel_values.dtype != vm_dtype:
+             pixel_values = pixel_values.to(dtype=vm_dtype)
+ 
++        patch_groups = None
++        if pixel_values.ndim == 3:
++            # NeMo RL can deliver raster-ordered RGB patches from the generation engine.
++            patch = self.patch_size
++            counts = []
++            for height, width in imgs_sizes_list:
++                if min(height, width) <= 0 or height % patch or width % patch:
++                    raise ValueError(f"Invalid image size {(height, width)} for patch size {patch}")
++                counts.append((height // patch) * (width // patch))
++            if pixel_values.shape[-1] != 3 * patch**2 or pixel_values.numel() != sum(counts) * 3 * patch**2:
++                raise ValueError(f"Packed pixel shape {pixel_values.shape} disagrees with image sizes {imgs_sizes_list}")
++            patch_groups = pixel_values.reshape(-1, 3, patch, patch).split(counts)
++
+         per_image_feats: list[torch.Tensor] = []
+         for i, (h, w) in enumerate(imgs_sizes_list):
+             # Crop back to the real resolution before calling RADIO — the
+             # pixel_values tensor is padded to the per-batch (H_padded,
+             # W_padded). Slice both spatial dims.
+-            img = pixel_values[i : i + 1, :, :h, :w]
++            if patch_groups is None:
++                img = pixel_values[i : i + 1, :, :h, :w]
++            else:
++                grid = patch_groups[i].reshape(h // patch, w // patch, 3, patch, patch)
++                img = grid.permute(2, 0, 3, 1, 4).reshape(1, 3, h, w)
+             out = self.vision_model(img)
+             # HF RADIO returns either a RadioOutput namedtuple or a dict when
+             # adaptors are configured. `.features` is the per-patch features
