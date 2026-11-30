@@ -1,0 +1,28 @@
+# Install at responses_api_agents/tutorial_support/configs/support_workflow.yaml
+# under the NeMo Gym submodule pinned by NeMo RL.
+support_workflow_agent:
+  responses_api_agents:
+    tutorial_support:
+      entrypoint: app.py
+      model_server:
+        type: responses_api_models
+        name: policy_model
+      partial_credit_on_train: false
+      reward_mode: shaped_v5
+      max_steps: 24
+      max_episode_seconds: 180
+      max_concurrent_episodes: 4
+      max_output_tokens: 256
+      artifact_dir: ${oc.env:SUPPORT_ARTIFACT_DIR,/workspace/tutorial/runs/rollouts}
+
+support_workflow_environment:
+  environment_servers:
+    legacy_agent:
+      entrypoint: app.py
+      agent_server:
+        type: responses_api_agents
+        name: support_workflow_agent
+      max_concurrent_episodes: null
+      queue_timeout_seconds: null
+      default_episode_timeout_seconds: null
+      cleanup_timeout_seconds: 30

@@ -1,0 +1,74 @@
+--- a/nemo_rl/models/policy/workers/automodel_policy_worker.py
++++ b/nemo_rl/models/policy/workers/automodel_policy_worker.py
+@@ -13,6 +13,7 @@
+ # limitations under the License.
+ 
+ import gc
++import os
+ import warnings
+ from collections.abc import Mapping
+ from contextlib import AbstractContextManager, contextmanager, nullcontext
+@@ -217,6 +218,13 @@
+         )
+ 
+ 
++def _full_refit_tensor(tensor: torch.Tensor) -> torch.Tensor:
++    """Stage one CPU shard onto its CUDA device before the NCCL all-gather."""
++    if tensor.device.type == "cpu" and os.environ.get("TUTORIAL_STAGE_REFIT_FROM_CPU") == "1":
++        tensor = tensor.to(torch.device("cuda", torch.cuda.current_device()))
++    return tensor.full_tensor() if isinstance(tensor, DTensor) else tensor
++
++
+ def _module_params_generator(
+     model: nn.Module, target_dtype: torch.dtype
+ ) -> Generator[tuple[str, torch.Tensor], None, None]:
+@@ -247,7 +255,7 @@
+     for name, tensor in state_dict.items():
+         if _is_lora_adapter_tensor(name):
+             continue
+-        full_tensor = tensor.full_tensor() if isinstance(tensor, DTensor) else tensor
++        full_tensor = _full_refit_tensor(tensor)
+         merged_tensor = _maybe_merge_lora_weight(module_map, name, full_tensor)
+ 
+         adapted_fqn_tensors = _maybe_adapt_tensor_to_hf(model, name, merged_tensor)
+@@ -361,7 +369,7 @@
+         # transpose. A/B are sharded over the expert dimension exactly as W is under expert
+         # parallelism, so full_tensor() gathers them in the same expert order.
+         lora_a, lora_b = (
+-            adapter.full_tensor() if isinstance(adapter, DTensor) else adapter
++            _full_refit_tensor(adapter)
+             for adapter in expert_adapters
+         )
+         delta = torch.bmm(
+@@ -382,16 +390,8 @@
+     if not (hasattr(module, "lora_A") and hasattr(module, "lora_B")):
+         return tensor
+ 
+-    lora_a = (
+-        module.lora_A.weight.full_tensor()
+-        if isinstance(module.lora_A.weight, DTensor)
+-        else module.lora_A.weight
+-    )
+-    lora_b = (
+-        module.lora_B.weight.full_tensor()
+-        if isinstance(module.lora_B.weight, DTensor)
+-        else module.lora_B.weight
+-    )
++    lora_a = _full_refit_tensor(module.lora_A.weight)
++    lora_b = _full_refit_tensor(module.lora_B.weight)
+     # LinearLoRA._init_adapter always sets ``scale = alpha / dim``.
+     scale = getattr(module, "scale", 1.0)
+ 
+@@ -1641,6 +1641,12 @@
+         # Release recompute activations that MoE dispatch state keeps alive;
+         # otherwise they pin cached segments and empty_cache() cannot free them.
+         release_moe_dispatcher_state(self.model)
++        if os.environ.get("TUTORIAL_STAGE_REFIT_FROM_CPU") == "1" and any(
++            p.is_cuda for p in self.model.parameters()
++        ):
++            # The inference engine must wake its model before receiving IPC.
++            # Keep policy shards in host RAM throughout this overlap.
++            self.model = self.move_to_cpu(self.model)
+         gc.collect()
+         torch.cuda.empty_cache()
+ 

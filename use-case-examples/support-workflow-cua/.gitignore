@@ -1,0 +1,15 @@
+vendor/
+cache/
+data/
+runs/
+artifacts/
+results/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+*.pyc
+.venv/
+illustrations/plotly.min.js
+nemotron-walkthrough.html
+nemotron-brev-tutorial.zip
+nemotron-brev-tutorial.zip.sha256
