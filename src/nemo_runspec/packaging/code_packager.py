@@ -112,6 +112,7 @@ class CodePackager(Packager):
             "script_path = os.path.join(ROOT, " + repr(rel_script.as_posix()) + ")\n"
             "config_path = os.path.join(ROOT, 'config.yaml')\n"
             "env = os.environ.copy()\n"
+            "env['PWD'] = os.getcwd()\n"
             "env['PYTHONPATH'] = os.pathsep.join([ROOT, os.path.join(ROOT, 'src')])"
             " + os.pathsep + env.get('PYTHONPATH', '')\n"
             "result = subprocess.run(\n"

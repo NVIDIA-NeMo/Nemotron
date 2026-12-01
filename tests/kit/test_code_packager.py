@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import os
 import subprocess
 import sys
 import tarfile
@@ -43,14 +44,17 @@ def test_code_packager_excludes_usage_cookbook_and_use_case_examples(tmp_path):
     (repo_root / script_rel).write_text(
         """
 import argparse
+from pathlib import Path
 
 from nemotron.helper import VALUE
+from omegaconf import OmegaConf
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--config")
-    p.parse_args()
+    args = p.parse_args()
+    assert Path(OmegaConf.load(args.config).helper).is_file()
     print(VALUE)
 
 
@@ -61,7 +65,7 @@ if __name__ == "__main__":
     )
 
     train_cfg = tmp_path / "train.yaml"
-    train_cfg.write_text("a: 1\n", encoding="utf-8")
+    train_cfg.write_text("helper: ${oc.env:PWD}/src/nemotron/helper.py\n", encoding="utf-8")
 
     out_dir = tmp_path / "out"
     out_dir.mkdir()
@@ -88,7 +92,8 @@ if __name__ == "__main__":
             "--config",
             "config.yaml",
         ],
-        cwd=extract_dir,
+        cwd=tmp_path,
+        env={**os.environ, "PWD": str(tmp_path)},
         text=True,
     )
     assert out.strip().endswith("123")
