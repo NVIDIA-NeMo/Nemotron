@@ -40,11 +40,14 @@ class _Result:
 
 
 class _FakeTunnel:
-    def __init__(self) -> None:
+    def __init__(self, *, file_exists: bool = False) -> None:
+        self.file_exists = file_exists
         self.commands: list[str] = []
 
     def run(self, cmd: str, hide: bool = False, warn: bool = False):
         self.commands.append(cmd)
+        if cmd.startswith("test -f "):
+            return _Result(ok=self.file_exists, stdout="exists\n" if self.file_exists else "")
         return _Result()
 
 
@@ -111,6 +114,33 @@ def test_ensure_squashed_image_passes_through_supported_schemes(
     assert "--partition=cpu" in tunnel.commands[-1]
     assert "--time=02:00:00" in tunnel.commands[-1]
     assert f"enroot import --output {sqsh_path} {expected_source}" in tunnel.commands[-1]
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_ensure_squashed_image_reuses_remote_file(force: bool):
+    tunnel = _FakeTunnel(file_exists=True)
+    image = "/shared/images/training image.sqsh"
+
+    assert ensure_squashed_image(tunnel, image, "/remote/jobs", {}, force=force) == image
+    assert tunnel.commands == ["test -f '/shared/images/training image.sqsh' && echo exists"]
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_ensure_squashed_image_reports_missing_remote_file(force: bool):
+    tunnel = _FakeTunnel()
+    image = "/shared/images/missing.sqsh"
+
+    with pytest.raises(FileNotFoundError, match=image):
+        ensure_squashed_image(tunnel, image, "/remote/jobs", {}, force=force)
+    assert tunnel.commands == ["test -f /shared/images/missing.sqsh && echo exists"]
+
+
+def test_ensure_squashed_image_preserves_registry_tag_ending_in_sqsh():
+    tunnel = _FakeTunnel()
+    image = "registry.example/org/training:nightly.sqsh"
+
+    sqsh_path = ensure_squashed_image(tunnel, image, "/remote/jobs", {})
+    assert f"enroot import --output {sqsh_path} docker://{image}" in tunnel.commands[-1]
 
 
 def test_ensure_squashed_image_defaults_to_docker_scheme_for_bare_images():

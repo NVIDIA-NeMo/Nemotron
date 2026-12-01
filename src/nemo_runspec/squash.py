@@ -35,6 +35,7 @@ salloc argv), use the three resolve_* helpers individually.
 from __future__ import annotations
 
 import re
+import shlex
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -205,7 +206,7 @@ def check_sqsh_exists(tunnel: Any, remote_path: str) -> bool:
     Returns:
         True if file exists, False otherwise
     """
-    result = tunnel.run(f"test -f {remote_path} && echo exists", hide=True, warn=True)
+    result = tunnel.run(f"test -f {shlex.quote(remote_path)} && echo exists", hide=True, warn=True)
     return result.ok and "exists" in result.stdout
 
 
@@ -242,22 +243,27 @@ def ensure_squashed_image(
 
     Args:
         tunnel: SSHTunnel instance (already connected)
-        container_image: Container image or archive URI to squash
+        container_image: Absolute remote SquashFS path, container image, or archive URI
         remote_job_dir: Remote directory for squashed images
         env_config: Environment config with Slurm settings
-        force: If True, re-squash even if file already exists
+        force: Re-import the source even if its cached squash file exists
 
     Returns:
         Path to the squashed image file
     """
+    if container_image.startswith("/"):
+        if not check_sqsh_exists(tunnel, container_image):
+            raise FileNotFoundError(f"Prebuilt container image not found on the remote host: {container_image}")
+        return container_image
+
     sqsh_path = get_squash_path(container_image, remote_job_dir)
 
     # Check if squashed image already exists (unless force is set)
     if not force:
         with console.status("[bold blue]Checking for squashed image..."):
-            result = tunnel.run(f"test -f {sqsh_path} && echo exists", hide=True, warn=True)
+            exists = check_sqsh_exists(tunnel, sqsh_path)
 
-        if result.ok and "exists" in result.stdout:
+        if exists:
             console.print(
                 f"[green]✓[/green] Using existing squashed image: [cyan]{sqsh_path}[/cyan]"
             )
