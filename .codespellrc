@@ -1,0 +1,13 @@
+# Copyright (c) 2026, NVIDIA CORPORATION. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[codespell]
+# Keep this skip list in sync with the codespell hook's exclude in .pre-commit-config.yaml.
+skip = ./.git,*.lock,*.pdf,./use-case-examples/french-public-service-assistant
+# ignore short words, typename parameters like OffsetT, and base64 image data in notebook outputs
+ignore-regex = \b(.{1,4}|[A-Z]\w*T)\b|"image/[a-z+]+": ".*"
+# couldn/notin/doubleclick: couldn't, ast.NotIn, pyautogui.doubleClick.
+# captial: a deliberate misspelling in a demo prompt; noticable: verbatim NeMo log output in a notebook.
+ignore-words-list = inout,unparseable,thirdparty,couldn,notin,doubleclick,captial,noticable
+builtin = clear
+quiet-level = 3

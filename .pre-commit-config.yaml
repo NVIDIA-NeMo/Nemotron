@@ -35,3 +35,13 @@ repos:
         files: '.*\/[^\/]*_[^\/]*\.md$'
         exclude: '^\.github/'
         types: [file]
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.1
+    hooks:
+      - id: codespell
+        exclude: |
+          (?x)^(
+            ^use-case-examples/french-public-service-assistant/.*|
+            ^research/.*\.pdf$
+          )
