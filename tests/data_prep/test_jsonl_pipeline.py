@@ -18,7 +18,7 @@ Tests cover:
 1. JsonlDatasetWorkItem and JsonlShardWorkItem data structures
 2. create_jsonl_shard_plan() planning without tokenizer
 3. get_pending_jsonl_shards() receipt-based idempotency
-4. JsonlPlanStage fan-out logic
+4. JSONL fan-out through PlanStage and JsonlPlanAdapter
 5. JsonlShardStage transform + write logic
 6. process_jsonl_shard_core() plan_hash/dataset_name in receipts
 7. run_rl_resolve_pipeline() driver orchestration
@@ -566,37 +566,41 @@ class TestJsonlShardStageConfig:
 
 
 class TestJsonlPlanStageBehavior:
-    """Tests for JsonlPlanStage process_data logic."""
+    """Tests for JSONL planning through the RL recipe's adapter."""
 
-    def test_fan_out_creates_shard_work_items(self) -> None:
+    def test_fan_out_creates_shard_work_items(self, tmp_path: Path) -> None:
         """PlanStage should fan out a dataset item into shard work items."""
-        from nemotron.data_prep.stages.jsonl_plan import JsonlPlanStage, JsonlPlanStageConfig
-        from nemotron.data_prep.stages.context import PipelineContext
+        from cosmos_xenna.pipelines.v1 import WorkerMetadata
 
+        from nemotron.data_prep.recipes.rl import JsonlPlanAdapter
+        from nemotron.data_prep.stages import JsonlPlanStageConfig, PipelineContext, PlanStage
+
+        source = tmp_path / "source"
+        source.mkdir()
+        paths = [source / "f1.jsonl", source / "f2.jsonl"]
+        for path in paths:
+            path.write_text(json.dumps({"text": path.stem}) + "\n")
+
+        run_dir = tmp_path / "runs" / "test_run"
         ctx = PipelineContext(
-            output_root="/output",
+            output_root=str(tmp_path),
             run_hash="test_run",
-            run_dir="/output/runs/test_run",
+            run_dir=str(run_dir),
             config_hash="cfg_hash",
             hf_env={},
         )
-        stage = JsonlPlanStage(JsonlPlanStageConfig(), ctx)
-
-        # Mock the filesystem
-        mock_fs = MagicMock()
-        mock_fs.exists.return_value = False  # No existing receipts
-        mock_fs.glob.side_effect = FileNotFoundError  # No receipts dir
-        stage._fs = mock_fs
+        stage = PlanStage(JsonlPlanStageConfig(), ctx, JsonlPlanAdapter())
+        stage.setup(WorkerMetadata.make_dummy())
 
         input_item = JsonlDatasetWorkItem(
             dataset_name="test_ds__train",
-            path="hf://test/dataset",
+            path=str(source),
             weight=1.0,
             split="train",
             subset=None,
             text_field="text",
             run_hash="test_run",
-            run_dir="/output/runs/test_run",
+            run_dir=str(run_dir),
             config_hash="cfg_hash",
             num_shards=2,
             compression="none",
@@ -604,13 +608,7 @@ class TestJsonlPlanStageBehavior:
             resolve_hf_placeholders=True,
         )
 
-        files = [
-            FileInfo(path="/data/f1.jsonl", local_path=None, size=1000),
-            FileInfo(path="/data/f2.jsonl", local_path=None, size=2000),
-        ]
-
-        with patch("nemotron.data_prep.core.planning.discover_input_files", return_value=files):
-            shard_items = stage.process_data([input_item])
+        shard_items = stage.process_data([input_item])
 
         assert len(shard_items) == 2
         for item in shard_items:
@@ -621,8 +619,16 @@ class TestJsonlPlanStageBehavior:
             assert item.resolve_hf_placeholders is True
             assert item.plan_hash is not None
             assert len(item.plan_hash) == 16
+            assert len(item.assignment["files"]) == 1
 
         assert {item.shard_index for item in shard_items} == {0, 1}
+        assert {Path(item.assignment["files"][0]["path"]) for item in shard_items} == set(paths)
+        plan_file = run_dir / "datasets" / input_item.dataset_name / shard_items[0].plan_hash / "plan.json"
+        plan = json.loads(plan_file.read_text())
+        assert {item.plan_hash for item in shard_items} == {plan["plan_hash"]}
+        assert {item.shard_index: item.assignment for item in shard_items} == {
+            assignment["shard_index"]: assignment for assignment in plan["file_assignments"]
+        }
 
 
 class TestJsonlShardStageBehavior:
@@ -797,13 +803,13 @@ class TestModuleExports:
 
     def test_stages_exports(self) -> None:
         from nemotron.data_prep.stages import (
-            JsonlPlanStage,
             JsonlPlanStageConfig,
             JsonlShardStage,
             JsonlShardStageConfig,
+            PlanStage,
         )
 
-        assert JsonlPlanStage is not None
+        assert PlanStage is not None
         assert JsonlPlanStageConfig is not None
         assert JsonlShardStage is not None
         assert JsonlShardStageConfig is not None
