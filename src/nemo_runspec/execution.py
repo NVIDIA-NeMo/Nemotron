@@ -919,13 +919,14 @@ def create_slurm_executor(
         "time": _get_env(env, "time", "04:00:00"),
         "container_image": container_image,
         "container_mounts": mounts,
-        "tunnel": tunnel,
         "packager": packager,
         "mem": _get_env(env, "mem"),
         "env_vars": public_env_vars,
         "launcher": launcher,
         "setup_lines": setup_lines,
     }
+    if tunnel is not None:
+        executor_kwargs["tunnel"] = tunnel
     if _get_env(env, "exclusive"):
         executor_kwargs["exclusive"] = True
 
