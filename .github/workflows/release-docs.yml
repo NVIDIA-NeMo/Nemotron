@@ -76,9 +76,28 @@ on:
         required: false
         type: string
         default: ""
+    secrets:
+      AWS_ASSUME_ROLE_ARN:
+        required: false
+      AWS_ACCESS_KEY_ID:
+        required: false
+      AWS_SECRET_ACCESS_KEY:
+        required: false
+      AKAMAI_HOST:
+        required: false
+      AKAMAI_CLIENT_TOKEN:
+        required: false
+      AKAMAI_CLIENT_SECRET:
+        required: false
+      AKAMAI_ACCESS_TOKEN:
+        required: false
+      S3_BUCKET_NAME:
+        required: false
 
 jobs:
   build-docs:
+    permissions:
+      contents: read
     uses: NVIDIA-NeMo/FW-CI-templates/.github/workflows/_build_docs.yml@3ab507cd035df3ae37cce8808ed3210ff6e7062b # v0.67.0
     with:
       ref: ${{ inputs.github-ref }}
@@ -86,12 +105,15 @@ jobs:
   publish-docs:
     runs-on: ubuntu-latest
     needs: [build-docs]
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: NVIDIA-NeMo/FW-CI-templates
           ref: 22f3740aa583c857bb08f1abd6286f13f302f1d0
           path: FW-CI-templates
+          persist-credentials: false
 
       - uses: ./FW-CI-templates/.github/actions/publish-docs
         # This workflow runs either on main, or on a version tag. Any other git ref will lead
