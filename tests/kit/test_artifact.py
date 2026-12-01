@@ -24,7 +24,11 @@ from typing import Annotated
 import pytest
 from pydantic import Field
 
+from nemo_runspec.artifact_registry import ArtifactRegistry
+from nemo_runspec.manifest_tracker import ManifestTracker
 from nemotron.kit import Artifact, DataBlendsArtifact, ModelArtifact, apply_scale
+from nemotron.kit.artifacts.split_jsonl import SplitJsonlDataArtifact
+from nemotron.kit.trackers import FileTracker, InputDatasetInfo
 
 
 class SampleDataset(Artifact):
@@ -104,6 +108,34 @@ def test_artifact_metadata_format():
         # Typed fields are in metadata dict
         assert metadata["metadata"]["num_examples"] == 50
         assert metadata["metadata"]["quality"] == 0.75
+
+
+@pytest.mark.parametrize("backend", ["registry", "file_tracker", "manifest_tracker"])
+def test_publish_structured_dataset_metadata(tmp_path, monkeypatch, backend):
+    root = tmp_path / "artifacts"
+    source = InputDatasetInfo(uri="hf://example/corpus", name="corpus", split="train", num_rows=3)
+    artifact = SplitJsonlDataArtifact(
+        path=tmp_path / "data" / "manifest.json", total_sequences=3, source_datasets=[source]
+    )
+    registry = ArtifactRegistry(root=root)
+    trackers = {
+        "registry": None,
+        "file_tracker": FileTracker(registry),
+        "manifest_tracker": ManifestTracker(str(root)),
+    }
+    monkeypatch.setattr("nemo_runspec.artifact_registry._registry", registry)
+    monkeypatch.setattr("nemotron.kit.trackers._tracker", trackers[backend])
+
+    artifact.save(name="corpus")
+
+    if backend == "manifest_tracker":
+        stored = json.loads((root / "corpus/v1/manifest.json").read_text())["metadata"]
+    else:
+        stored = ArtifactRegistry(root=root).get("corpus").get_version(1).metadata
+    local = json.loads((artifact.path.parent / "metadata.json").read_text())["metadata"]
+    assert stored == local
+    assert stored["source_datasets"][0]["uri"] == source.uri
+    assert stored["source_datasets"][0]["num_rows"] == 3
 
 
 def test_artifact_metrics_property():
