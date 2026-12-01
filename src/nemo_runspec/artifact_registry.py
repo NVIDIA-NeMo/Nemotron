@@ -123,6 +123,10 @@ class ArtifactRegistry:
             wandb_entity: W&B entity/team name (optional for wandb)
         """
         self.backend = backend
+        if backend == "fsspec" and isinstance(root, str) and root.startswith(("file://", "local://")):
+            from fsspec.core import strip_protocol
+
+            root = strip_protocol(root)
         self.root = Path(root) if root else None
         self.wandb_project = wandb_project
         self.wandb_entity = wandb_entity

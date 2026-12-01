@@ -177,6 +177,26 @@ class TestArtifactRegistryFsspec:
         with pytest.raises(ValueError, match="root is required"):
             ArtifactRegistry(backend="fsspec")
 
+    @pytest.mark.parametrize("protocol", ["file", "local"])
+    def test_local_uri_and_path_share_versions(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, protocol: str
+    ) -> None:
+        """Independent clients can publish and resolve against the same local root."""
+        monkeypatch.chdir(tmp_path)
+        root = tmp_path / "artifact store"
+        uri = f"{protocol}://{root}"
+        source = tmp_path / "payload.txt"
+        source.write_text("first")
+
+        ArtifactRegistry(root=uri).publish("sample", source)
+        registry = ArtifactRegistry(root=root)
+        assert (registry.resolve("sample") / source.name).read_text() == "first"
+
+        source.write_text("second")
+        assert registry.publish("sample", source).version == 2
+        assert (ArtifactRegistry(root=uri).resolve("sample") / source.name).read_text() == "second"
+        assert not (tmp_path / f"{protocol}:").exists()
+
     def test_init_wandb_requires_project(self):
         """Test that wandb backend requires project."""
         with pytest.raises(ValueError, match="wandb_project is required"):
