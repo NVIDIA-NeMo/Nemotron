@@ -11,7 +11,9 @@ import datetime as dt
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from .spec import WORLD
 
@@ -264,12 +266,21 @@ def build_database(scenario):
     s = _spec(scenario)
     path = db_path(scenario)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.unlink(missing_ok=True)
     if not s.get("authored"):
         from .spec import save
 
         save(s)
-    conn = sqlite3.connect(path)
+    # ensure() treats the database path as ready. Publish only a complete, closed database.
+    with TemporaryDirectory(dir=path.parent) as folder:
+        pending = Path(folder) / path.name
+        with closing(sqlite3.connect(pending)) as conn:
+            _populate_database(conn, scenario, s)
+            conn.commit()
+        pending.replace(path)
+    return path
+
+
+def _populate_database(conn, scenario, s):
     conn.executescript(SCHEMA)
     for day in _days(*dates(scenario)):
         for r in day_rows(s, day):
@@ -288,9 +299,6 @@ def build_database(scenario):
                              (model, t, m["pass_pct"][t], s["eval_tickets"][t], inp, ans, rsn, s["requests_per_ticket"][t]))
     else:
         conn.execute("DROP TABLE eval_results")
-    conn.commit()
-    conn.close()
-    return path
 
 
 def content_sha256(scenario):
