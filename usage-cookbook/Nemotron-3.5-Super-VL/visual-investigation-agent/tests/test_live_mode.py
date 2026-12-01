@@ -3,11 +3,16 @@
 
 """Live mode validates endpoint capabilities before it starts the investigation."""
 
+import os
+import sys
+
 import pytest
 
 import investigator
+from evals import run_suite
 from investigator import endpoint
 from investigator.runs import load_recording
+from recorded_model import seed_images
 
 
 class _DisplayHandle:
@@ -54,3 +59,22 @@ def test_live_entrypoint_stops_when_capability_validation_fails(monkeypatch):
 
     with pytest.raises(RuntimeError, match="Live endpoint validation failed.*Image"):
         investigator.run_live("model-switch-visual")
+
+
+def test_batch_runner_loads_cookbook_env(tmp_path, monkeypatch):
+    recording = load_recording("model-switch-visual")
+    seed_images(recording)
+    (tmp_path / ".env").write_text("MODEL_BASE_URL=https://example.invalid/v1\nMODEL_NAME=file-model\n")
+    monkeypatch.setattr(run_suite, "ROOT", tmp_path)
+    monkeypatch.setattr(os, "environ", {"MODEL_NAME": "shell-model"})
+    monkeypatch.setattr(sys, "argv", ["run_suite", "--scenario", recording.scenario, "--trials", "1"])
+    calls = []
+
+    def recorded_trial(*args):
+        settings = endpoint.settings()
+        calls.append((settings["base_url"], settings["model"]))
+        return recording.folder
+
+    monkeypatch.setattr(run_suite, "investigate", recorded_trial)
+    run_suite.main()
+    assert calls == [("https://example.invalid/v1", "shell-model")]
