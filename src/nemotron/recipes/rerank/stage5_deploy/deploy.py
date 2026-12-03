@@ -79,7 +79,7 @@ class DeployConfig(RecipeSettings):
     backend: Literal["nim", "vllm"] = Field(default="nim", description="Serving backend to launch.")
     vllm_image: str = Field(default="vllm/vllm-openai:v0.31.0", description="vLLM container image.")
     vllm_model: str = Field(
-        default="nvidia/Nemotron-3.5-Rerank-8B-BF16",
+        default="nvidia/Nemotron-3.5-Rerank-1B-BF16",
         description="Served model name and Hugging Face model ID when model_dir is null.",
     )
     model_revision: str | None = Field(default=None, description="Hugging Face revision when model_dir is null.")

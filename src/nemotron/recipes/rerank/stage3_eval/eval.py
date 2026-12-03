@@ -186,7 +186,7 @@ class EvalConfig(RecipeSettings):
 
     eval_vllm: bool = Field(default=False, description="Evaluate the served Nemotron 3.5 classifier.")
     vllm_url: str = Field(default="http://localhost:8000", description="vLLM service base URL.")
-    vllm_model: str = Field(default="nvidia/Nemotron-3.5-Rerank-8B-BF16", description="Served model name.")
+    vllm_model: str = Field(default="nvidia/Nemotron-3.5-Rerank-1B-BF16", description="Served model name.")
     vllm_timeout: int = Field(default=120, gt=0, description="Timeout per vLLM query-document request.")
 
     @model_validator(mode="after")

@@ -2,7 +2,7 @@
 
 Use the `nemotron-3.5` profile with `rerank finetune`, `rerank eval`, and
 `rerank deploy` for
-[Nemotron 3.5 Rerank 8B BF16](https://huggingface.co/nvidia/Nemotron-3.5-Rerank-8B-BF16).
+[Nemotron 3.5 Rerank 1B BF16](https://huggingface.co/nvidia/Nemotron-3.5-Rerank-1B-BF16).
 Prepare data through the embedding workflow described below. Run the rerank
 stages explicitly and deploy the consolidated checkpoint directly with vLLM.
 Skip Stage 4 export for this model.
@@ -24,8 +24,8 @@ refer to [Run a Basic Verification](../embed/multimodal.md#run-a-basic-verificat
 
 Budget disk space for optimizer state, sharded weights, and the consolidated
 model. With `optimizer_backend=flash_adamw` and
-`flash_adamw_master_weight_bits=32`, one full 8B checkpoint is estimated to
-require about 80 GiB, excluding model caches and data. Reserve additional space
+`flash_adamw_master_weight_bits=32`, one full 1B checkpoint is estimated to
+require about 15 GiB, excluding model caches and data. Reserve additional space
 for the next checkpoint while the previous one remains on disk.
 `checkpoint.max_recent_checkpoints=1` limits completed checkpoint history;
 checkpoints referenced by pointers such as `LATEST` or `LOWEST_VAL` can also remain.
@@ -33,7 +33,7 @@ The profiles set `dist_env.timeout_minutes=30` to accommodate checkpoint writes
 that finish at different times across ranks.
 
 Allow host memory for checkpoint saving as well as GPU memory for training.
-The default PyTorch 2.10 writer can retain about 47 GiB of this optimizer's
+The default PyTorch 2.10 writer can retain about 9 GiB of this optimizer's
 tensor data across the training ranks, plus allocator overhead and the rest of
 the workload. Check available host memory and monitor the first checkpoint save.
 On systems with unified memory, GPU allocations and checkpoint staging share
@@ -59,9 +59,10 @@ corpus with the training JSON so its relative corpus references resolve.
 ## 2. Fine-Tune the Reranker
 
 Select the prepared embedding run and a separate directory for reranker
-artifacts. With `-c nemotron-3.5`, pass the same `artifact_root` to training,
-evaluation, and deployment. It selects the checkpoint and evaluation output paths;
-input data paths remain explicit.
+artifacts. When switching from 8B to 1B, start a fresh `artifact_root` to avoid
+resuming an 8B checkpoint. Pass that root to training, evaluation, and
+deployment. It selects the checkpoint and evaluation output paths. Supply the
+input data paths separately.
 
 For a prepared run at `./output/embed/multimodal-first-run`, inspect the
 configuration before training:

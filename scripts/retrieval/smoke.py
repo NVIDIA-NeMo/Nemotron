@@ -7,9 +7,9 @@
 From a Linux source checkout with uv, Python 3.12, and an available NVIDIA GPU:
     python scripts/retrieval/smoke.py --output /scratch/retrieval-smoke --gpu 0
 
-Optional: --serve checks vLLM using Docker; --rerank also checks native 8B
+Optional: --serve checks vLLM using Docker; --rerank also checks native 1B
 save/resume on --rerank-gpus 0,1. The unchanged production checkpoint writer is
-used. Provision the documented checkpoint RAM/disk budget before the 8B phase.
+used. Provision the documented checkpoint RAM/disk budget before the rerank phase.
 The runner installs the existing stage lockfiles, downloads revision-pinned
 public models, and retains logs/checkpoints/results. It never deletes outputs.
 This is an execution check on fictional data, not SDG or model-quality evidence.
@@ -32,8 +32,8 @@ ROOT = Path(__file__).resolve().parents[2]
 RECIPES = ROOT / "src/nemotron/recipes"
 EMBED_MODEL = "nvidia/Nemotron-3.5-Embed-1B-BF16"
 EMBED_REVISION = "c0f2e8ab5367f5090e6eed608f607bafe76d707b"
-RERANK_MODEL = "nvidia/Nemotron-3.5-Rerank-8B-BF16"
-RERANK_REVISION = "39aa01525864f736e63f1d5742fc4cf59e754abd"
+RERANK_MODEL = "nvidia/Nemotron-3.5-Rerank-1B-BF16"
+RERANK_REVISION = "3beced21c39e9b7749480654af0a73fa9b343d4d"
 
 
 def uv_command(stage: str, *arguments: str) -> list[str]:
@@ -128,7 +128,7 @@ def main() -> None:
     parser.add_argument("--gpu", default="0", help="One host GPU index or UUID for embedding")
     parser.add_argument("--serve", action="store_true", help="Also deploy/evaluate vLLM; requires Docker GPU access")
     parser.add_argument("--port", type=int, default=18000)
-    parser.add_argument("--rerank", action="store_true", help="Also train/save/resume the native 8B reranker")
+    parser.add_argument("--rerank", action="store_true", help="Also train/save/resume the native 1B reranker")
     parser.add_argument("--rerank-gpus", default="0,1", help="Host GPU indices/UUIDs for optional reranking")
     args = parser.parse_args()
     if not args.gpu.strip() or "," in args.gpu:

@@ -111,14 +111,14 @@ def test_estimate_accepts_automodel_serialized_optimizer_target(tmp_path: Path, 
 
     checkpoint.report_checkpoint_resources(
         tmp_path,
-        base_model="nvidia/Nemotron-3.5-Rerank-8B-BF16",
-        model_revision="39aa01525864f736e63f1d5742fc4cf59e754abd",
+        base_model="nvidia/Nemotron-3.5-Rerank-1B-BF16",
+        model_revision="3beced21c39e9b7749480654af0a73fa9b343d4d",
         optimizer_config=optimizer,
     )
 
     output = capsys.readouterr().out
-    assert "full checkpoint with consolidated export: 78.1 GiB" in output
-    assert "46.8 GiB of optimizer tensors" in output
+    assert "full checkpoint with consolidated export: 14.5 GiB" in output
+    assert "8.7 GiB of optimizer tensors" in output
     assert "Checkpoint estimate unavailable" not in output
 
 

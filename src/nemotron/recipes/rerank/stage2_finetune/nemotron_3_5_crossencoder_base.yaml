@@ -21,7 +21,7 @@ step_scheduler:
 
 model:
   _target_: nemo_automodel.NeMoAutoModelCrossEncoder.from_pretrained
-  pretrained_model_name_or_path: nvidia/Nemotron-3.5-Rerank-8B-BF16
+  pretrained_model_name_or_path: nvidia/Nemotron-3.5-Rerank-1B-BF16
   # Preserve the released Nemotron 3.5 reranker scoring head.
   key_mapping:
     '^language_model\.score\.weight$': score.weight
@@ -36,7 +36,7 @@ model:
 
 tokenizer:
   _target_: nemo_automodel.components.models.ministral_bidirectional.processor.Mistral3BiEncoderProcessor.from_pretrained
-  pretrained_model_name_or_path: nvidia/Nemotron-3.5-Rerank-8B-BF16
+  pretrained_model_name_or_path: nvidia/Nemotron-3.5-Rerank-1B-BF16
   rerank_max_length: 4096
   use_prompt_template: true
   export_as_stock_processor: false

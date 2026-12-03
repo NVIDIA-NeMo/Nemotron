@@ -310,11 +310,12 @@ checkpoint checks, metrics, and dependency lockfile hashes in the output directo
 Add `--serve` to check vLLM deployment and endpoint evaluation with Docker.
 The script removes only the serving container it creates.
 
-Add `--rerank --rerank-gpus 0,1` to exercise full 8B reranker checkpoint saving
+Add `--rerank --rerank-gpus 0,1` to exercise full 1B reranker checkpoint saving
 and resume with the production writer. Provision GPU and host memory as described
 in the [reranker guide](../rerank/multimodal.md#checkpoint-resources).
-Reserve approximately 160 GiB for two full reranker checkpoints, plus model
-caches, embedding outputs, and other data. The script does not delete checkpoints.
+With FlashAdamW and 32-bit master weights, reserve about 30 GiB for two full
+reranker checkpoints, plus model caches, embedding outputs, and other data.
+The script does not delete checkpoints.
 
 This fixture checks execution. It does not call hosted synthetic data generation
 models or measure adaptation quality.
