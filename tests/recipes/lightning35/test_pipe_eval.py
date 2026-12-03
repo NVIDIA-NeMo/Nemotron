@@ -216,12 +216,32 @@ def test_sft_export_preserves_native_layer_order(
     assert saved.hidden_size == 512
 
 
-def test_sft_export_uses_completed_iteration_and_cleans_up(monkeypatch, tmp_path):
+@pytest.mark.parametrize("reference_kind", ["legacy", "local", "override", "pinned"])
+def test_sft_export_uses_completed_iteration_and_cleans_up(monkeypatch, tmp_path, reference_kind):
     root = tmp_path / "sft"
     completed = root / "iter_0000003"
     completed.mkdir(parents=True)
     (root / "iter_0000004").mkdir()
     (root / "latest_checkpointed_iteration.txt").write_text("3\n")
+    official = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+    reference = official
+    if reference_kind != "legacy":
+        local = tmp_path / "reference"
+        local.mkdir()
+        (local / "config.json").write_text('{"model_type": "nemotron_h"}')
+        reference = str(local)
+        saved = {"hf_model_id": reference}
+        if reference_kind == "pinned":
+            saved = {"hf_model_id": official, "hf_model_revision": "a" * 40}
+            snapshot = MagicMock(return_value=reference)
+            monkeypatch.setattr("huggingface_hub.snapshot_download", snapshot)
+        config = {"model": saved}
+        if reference_kind == "override":
+            config = {
+                "model": {"hf_model_id": official, "hf_model_revision": "a" * 40},
+                "checkpoint": {"hf_source_path": reference},
+            }
+        OmegaConf.save(config, completed / "run_config.yaml")
     bridge_module = ModuleType("megatron.bridge")
     bridge_module.AutoBridge = MagicMock()
     bridge = bridge_module.AutoBridge.from_auto_config.return_value
@@ -237,9 +257,17 @@ def test_sft_export_uses_completed_iteration_and_cleans_up(monkeypatch, tmp_path
         assert (Path(path) / "model.safetensors").is_file()
     bridge_module.AutoBridge.from_auto_config.assert_called_once_with(
         megatron_path=str(completed),
-        hf_model_id="nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
-        trust_remote_code=True,
+        hf_model_id=reference,
+        trust_remote_code=reference_kind in {"legacy", "pinned"},
     )
+    if reference_kind == "pinned":
+        from fnmatch import fnmatch
+
+        assert snapshot.call_args.kwargs["repo_id"] == official
+        assert snapshot.call_args.kwargs["revision"] == "a" * 40
+        patterns = snapshot.call_args.kwargs["allow_patterns"]
+        assert all(any(fnmatch(name, pattern) for pattern in patterns) for name in ("config.json", "tokenizer.json"))
+        assert not any(fnmatch("model-00001-of-00013.safetensors", pattern) for pattern in patterns)
     assert not Path(path).exists()
 
 

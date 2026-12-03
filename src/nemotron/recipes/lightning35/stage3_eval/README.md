@@ -65,7 +65,10 @@ Evaluation reads the iteration recorded
 by that run's Megatron checkpoint tracker. It uses the iteration's HF sidecar
 when available, or exports that iteration once before starting vLLM. The
 temporary export uses the evaluation output filesystem and needs space for one
-full copy of the HF model while the evaluation runs.
+full copy of the HF model while the evaluation runs. The worker reads the HF reference from
+the SFT run config. Mount a local reference at the same path in the evaluation
+container. For a pinned Hub reference, cache the config and tokenizer from that
+revision on offline workers.
 
 Use `--eval-model /shared/models/my-hf-checkpoint` to evaluate an existing
 full HF checkpoint after SFT. The `eval.` prefix applies an override only to

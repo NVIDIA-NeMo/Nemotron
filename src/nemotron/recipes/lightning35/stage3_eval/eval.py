@@ -192,6 +192,32 @@ def _sft_hf_checkpoint(directory: Path, checkpoint: Path, output_dir: Path) -> I
         yield str(directory)
 
 
+def _sft_hf_reference(checkpoint: Path) -> tuple[str, bool]:
+    """Use the HF metadata recorded for the completed SFT model."""
+    official = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+    run_config = checkpoint / "run_config.yaml"
+    if not run_config.is_file():
+        return official, True
+
+    saved = OmegaConf.load(run_config)
+    model_id = OmegaConf.select(saved, "model.hf_model_id")
+    reference = OmegaConf.select(saved, "checkpoint.hf_source_path") or model_id or official
+    revision = OmegaConf.select(saved, "model.hf_model_revision") if reference == model_id else None
+    trust_remote_code = reference == official
+    source = Path(reference)
+    if revision and not source.is_absolute() and not source.is_dir():
+        from huggingface_hub import snapshot_download
+
+        # The pinned Bridge accepts a path but has no revision argument here.
+        # It reads the config and tokenizer from this directory during export.
+        reference = snapshot_download(
+            repo_id=reference,
+            revision=revision,
+            allow_patterns=["*.json", "*.jinja", "*.py", "*.txt", "tokenizer.model", "spiece.model"],
+        )
+    return reference, trust_remote_code
+
+
 @contextmanager
 def _serving_checkpoint(serving: dict, output_dir: Path) -> Iterator[str]:
     """Prepare only the SFT iteration marked complete in this pipeline run."""
@@ -226,10 +252,9 @@ def _serving_checkpoint(serving: dict, output_dir: Path) -> Iterator[str]:
     with tempfile.TemporaryDirectory(dir=output_dir, prefix="sft-hf-") as export_dir:
         # Use the checkpoint's own geometry. The tiny SFT recipe shares the
         # Lightning architecture but has fewer layers and experts.
+        reference, trust_remote_code = _sft_hf_reference(checkpoint)
         bridge = AutoBridge.from_auto_config(
-            megatron_path=str(checkpoint),
-            hf_model_id="nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
-            trust_remote_code=True,
+            megatron_path=str(checkpoint), hf_model_id=reference, trust_remote_code=trust_remote_code
         )
         _restore_native_layer_layout(bridge.hf_pretrained, checkpoint)
         bridge.export_ckpt(megatron_path=str(checkpoint), hf_path=export_dir)
