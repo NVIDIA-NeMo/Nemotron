@@ -41,6 +41,8 @@ def test_profile_defaults_preserve_paths(monkeypatch, run_base, profile):
     assert evaluation.finetuned_model_path == finetune.checkpoint_dir / "LATEST/model/consolidated"
     assert evaluation.output_dir == artifact_root / "stage3_eval"
     if profile == "nemotron-3.5":
+        assert finetune.base_model == evaluation.base_model == evaluation.vllm_model == serving.vllm_model
+        assert finetune.model_revision == evaluation.model_revision == serving.model_revision
         assert serving.model_dir == evaluation.finetuned_model_path
     else:
         assert serving.model_dir == artifact_root / "stage4_export/onnx"

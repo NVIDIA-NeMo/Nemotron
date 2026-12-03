@@ -430,7 +430,7 @@ def test_rerank_routes_processor_and_revision(tmp_path, monkeypatch, family):
     monkeypatch.setattr(rerank_train, "_load_automodel_config", lambda cfg, node: (base, "fused_adam"))
     cfg = rerank_train.FinetuneConfig(
         model_family=family,
-        model_revision="39aa01525864f736e63f1d5742fc4cf59e754abd",
+        model_revision="3beced21c39e9b7749480654af0a73fa9b343d4d",
         train_data_path=_mined_training_file(tmp_path),
         checkpoint_dir=tmp_path / "checkpoints",
         train_n_passages=4,
@@ -486,8 +486,8 @@ def test_rerank_vl_automatic_attention_uses_sdpa_even_with_flash_installed(tmp_p
 def test_released_reranker_profile_and_runtime_pin():
     stage = Path(rerank_train.__file__).parent
     cfg = load_pydantic_config(stage / "config/nemotron-3.5.yaml", [], rerank_train.FinetuneConfig)
-    assert cfg.base_model == "nvidia/Nemotron-3.5-Rerank-8B-BF16"
-    assert cfg.model_revision == "39aa01525864f736e63f1d5742fc4cf59e754abd"
+    assert cfg.base_model == "nvidia/Nemotron-3.5-Rerank-1B-BF16"
+    assert cfg.model_revision == "3beced21c39e9b7749480654af0a73fa9b343d4d"
     assert cfg.model_family == "nemotron_3_5" and cfg.temperature == 0.05
     legacy = load_pydantic_config(stage / "config/default.yaml", [], rerank_train.FinetuneConfig)
     assert cfg.checkpoint_dir != legacy.checkpoint_dir

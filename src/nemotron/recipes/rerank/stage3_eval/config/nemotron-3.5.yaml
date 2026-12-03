@@ -2,8 +2,8 @@
 # nemotron rerank eval -c nemotron-3.5 eval_data_path=/path/to/beir image_root=/path/to/bundle
 artifact_root: ${oc.env:NEMO_RUN_DIR,.}/output/rerank/nemotron-3.5
 model_family: nemotron_3_5
-base_model: nvidia/Nemotron-3.5-Rerank-8B-BF16
-model_revision: 39aa01525864f736e63f1d5742fc4cf59e754abd
+base_model: nvidia/Nemotron-3.5-Rerank-1B-BF16
+model_revision: 3beced21c39e9b7749480654af0a73fa9b343d4d
 finetuned_model_path: ${artifact_root}/stage2_finetune/checkpoints/LATEST/model/consolidated
 retrieval_model: nvidia/Nemotron-3.5-Embed-1B-BF16
 eval_data_path: ${oc.env:NEMO_RUN_DIR,.}/output/rerank/stage1_prep/eval_beir
@@ -22,4 +22,4 @@ eval_base: true
 eval_finetuned: true
 eval_vllm: false
 vllm_url: http://localhost:8000
-vllm_model: nvidia/Nemotron-3.5-Rerank-8B-BF16
+vllm_model: nvidia/Nemotron-3.5-Rerank-1B-BF16
