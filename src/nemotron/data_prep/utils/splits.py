@@ -24,7 +24,9 @@ from __future__ import annotations
 import logging
 import os
 import random
+import re
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from nemotron.data_prep.utils.filesystem import get_filesystem
 
@@ -230,6 +232,64 @@ def _select_weighted_shards(
     return selected, stats
 
 
+def _packed_link_name(position: int, source: Path) -> str:
+    # Preserve the seeded order in the loader's sort and distinguish sources with the same shard basename.
+    return f"{position:06d}__{source.parent.parent.name}__{source.name}"
+
+
+def _is_packed_split_link(path: Path) -> bool:
+    if not path.is_symlink():
+        return False
+    target = path.readlink()
+    position = path.name.partition("__")[0]
+    if position.isascii() and position.isdecimal():
+        return path.name == _packed_link_name(int(position), target)
+    # Original Nano3 recipes linked by basename into .../datasets/<name>/<plan_hash>/shard_N.parquet.
+    return (
+        path.name == target.name
+        and target.parent.parent.parent.name == "datasets"
+        and re.fullmatch(r"shard_[0-9]{6,}\.parquet", path.name) is not None
+    )
+
+
+def _publish_packed_split_links(splits_base: Path, split_links: dict[Path, dict[Path, Path]]) -> None:
+    if not split_links:
+        return
+
+    with (splits_base / ".packed-splits.lock").open("a") as lock:
+        if os.name == "posix":
+            import fcntl
+
+            fcntl.flock(lock, fcntl.LOCK_EX)
+
+        obsolete = set()
+        for split_dir, links in split_links.items():
+            # Recognize views from earlier runs, including those predating this cleanup.
+            # Match both the generated name and the target so unrelated links and files survive.
+            managed = {path for path in split_dir.glob("*.parquet") if _is_packed_split_link(path)}
+            for link in links.keys() - managed:
+                if link.exists() or link.is_symlink():
+                    raise FileExistsError(f"Refusing to overwrite an unrelated file at {link}")
+            obsolete.update(managed - links.keys())
+
+        # Publish each replacement atomically. A failed or interrupted run can retry
+        # the same plan without losing any of the source Parquet files.
+        with TemporaryDirectory(dir=splits_base) as staging:
+            staged = Path(staging) / "link"
+            for links in split_links.values():
+                for link, target in links.items():
+                    relative = Path(os.path.relpath(target, link.parent))
+                    if link.is_symlink() and link.readlink() == relative:
+                        continue
+                    try:
+                        staged.symlink_to(relative)
+                    except OSError:
+                        staged.symlink_to(target.resolve())
+                    staged.replace(link)
+            for link in obsolete:
+                link.unlink(missing_ok=True)
+
+
 def realize_packed_shards_into_split_dirs(
     *,
     output_dir: Path,
@@ -248,6 +308,9 @@ def realize_packed_shards_into_split_dirs(
     normalized weights (see NVIDIA-NeMo/Megatron-Bridge#5080). Uniform-weight
     blends keep every shard, preserving the previous behavior.
 
+    Rerunning with different weights or a different seed reconciles each split
+    with the new selection. Only generated links are removed or replaced.
+
     Args:
         output_dir: Base output directory for the data prep run.
         split_to_paths: Dict from distribute_shards_to_splits() with format
@@ -262,6 +325,7 @@ def realize_packed_shards_into_split_dirs(
     """
     splits_base = output_dir / "splits"
     result: dict[str, Path] = {}
+    split_links: dict[Path, dict[Path, Path]] = {}
 
     # Use filesystem abstraction for checking file existence on remote filesystems
     fs, _ = get_filesystem(str(output_dir))
@@ -302,7 +366,7 @@ def realize_packed_shards_into_split_dirs(
 
         shard_paths = [shard_path for _, shard_path in pairs]
 
-        created_count = 0
+        links: dict[Path, Path] = {}
         missing_paths = []
 
         for position, shard_path in enumerate(shard_paths):
@@ -317,35 +381,18 @@ def realize_packed_shards_into_split_dirs(
                 logger.warning(f"Shard file not found: {parquet_path_str}")
                 continue
 
-            # ``{position:06d}`` preserves the shuffle (it drives the loader's sort order);
-            # ``{dataset_name}`` keeps links unique across datasets, since every dataset
-            # names its shards shard_000000.parquet... (finalize.py prefix
-            # ".../<name>/<hash>/shard"). Layout: .../datasets/<name>/<plan_hash>/shard_*.parquet
-            # -> parent.parent.name is the dataset name.
-            dataset_name = parquet_path.parent.parent.name
-            link_path = split_dir / f"{position:06d}__{dataset_name}__{parquet_path.name}"
-
-            if link_path.exists() or link_path.is_symlink():
-                # Remove existing link/file to update
-                link_path.unlink()
-
-            try:
-                # Use relative symlink if possible for portability
-                rel_target = os.path.relpath(parquet_path, split_dir)
-                link_path.symlink_to(rel_target)
-                created_count += 1
-            except OSError:
-                # Fall back to absolute symlink if relative fails
-                link_path.symlink_to(parquet_path.resolve())
-                created_count += 1
-
-        logger.info(f"Created split dir '{split_name}' with {created_count}/{len(shard_paths)} shards: {split_dir}")
+            links[split_dir / _packed_link_name(position, parquet_path)] = parquet_path
 
         # Fail loudly if train split has no files - this is a critical error
-        if split_name == "train" and created_count == 0 and len(shard_paths) > 0:
+        if split_name == "train" and not links and shard_paths:
             raise FileNotFoundError(
                 f"No parquet files found for train split. Expected {len(shard_paths)} shards. "
                 f"Missing files: {missing_paths[:5]}{'...' if len(missing_paths) > 5 else ''}"
             )
 
+        split_links[split_dir] = links
+
+    _publish_packed_split_links(splits_base, split_links)
+    for split_name, split_dir in result.items():
+        logger.info(f"Created split dir '{split_name}' with {len(split_links[split_dir])} shards: {split_dir}")
     return result
