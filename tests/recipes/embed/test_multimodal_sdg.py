@@ -70,7 +70,7 @@ def test_all_generic_producer_controls_and_model_settings_are_forwarded(tmp_path
         "summary_count": 50,
         "summary_near_duplicate_threshold": 0.95,
         "instructions_per_context": 1,
-        "missing_response_attempts": 2,
+        "run_config": {"max_conversation_restarts": 2},
         "require_verbatim_quotes": True,
         "relevance_threshold": 5,
         "self_sufficiency_threshold": 3,
@@ -128,6 +128,22 @@ def test_independent_judge_credential_is_checked_before_inference(tmp_path, monk
     monkeypatch.delenv("JUDGE_KEY", raising=False)
     with pytest.raises(ValueError, match="JUDGE_KEY"):
         run_sdg(config(tmp_path, sdg_judge_options={"credential_env": "JUDGE_KEY"}))
+
+
+def test_stage_specific_judge_credentials_follow_active_roles(tmp_path, monkeypatch):
+    monkeypatch.setenv("TEST_SDG_KEY", "placeholder")
+    monkeypatch.delenv("INACTIVE_KEY", raising=False)
+    monkeypatch.delenv("ACTIVE_KEY", raising=False)
+    judge = {"model": "stage-judge", "endpoint": "https://judge.invalid/v1", "credential_env": "ACTIVE_KEY"}
+    stages = ("summary", "query_metadata", "self_sufficiency", "relevance", "localization")
+    cfg = config(
+        tmp_path,
+        sdg_judge_options={"credential_env": "INACTIVE_KEY"},
+        sdg_options={"judges": dict.fromkeys(stages, judge)},
+    )
+
+    with pytest.raises(ValueError, match="ACTIVE_KEY"):
+        run_sdg(cfg)
 
 
 def test_multimodal_preview_is_rejected(tmp_path):

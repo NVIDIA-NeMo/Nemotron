@@ -13,8 +13,11 @@ import pytest
 pytest.importorskip("data_designer_retrieval_sdg.multimodal")
 
 import pyarrow.parquet as pq
+from data_designer.engine.models.facade import ModelFacade
+from data_designer.engine.testing import make_stub_completion_response
 from data_designer_retrieval_sdg.multimodal.models import (
     ContextSummary,
+    Description,
     Localization,
     QueryBatch,
     QueryMetadata,
@@ -22,6 +25,7 @@ from data_designer_retrieval_sdg.multimodal.models import (
     RelevanceJudgment,
     SelfSufficiencyJudgment,
     Support,
+    VisualDescription,
 )
 from PIL import Image
 
@@ -29,62 +33,68 @@ from nemotron.recipes.embed.sdg_manifest import resolve_bundle_view, resolve_por
 from nemotron.recipes.embed.stage0_sdg.data_prep import SDGConfig, run_sdg
 
 
-class ScriptedDirectoryInference:
-    """Replace only model generation; source preparation and all exports are real."""
+async def _complete_directory_request(self, messages, **kwargs):
+    """Stub model transport while Data Designer runs the real staged workflow."""
+    content = messages[0].to_dict()["content"]
+    text = content
+    if isinstance(content, list):
+        text = "\n".join(part["text"] for part in content if part["type"] == "text")
+    schema = json.loads(text.split("<response_schema>\n", 1)[1].split("\n</response_schema>", 1)[0])
+    prompt = text.split("\n\n* Your response must be in JSON format.", 1)[0]
+    response = _scripted_response(schema["title"], prompt)
+    return make_stub_completion_response(content=response.model_dump_json())
 
-    def __init__(self, root, config):
-        pass
 
-    def generate(self, requests):
-        return [self._response(request) for request in requests]
-
-    @staticmethod
-    def _response(request):
-        if request.schema is ContextSummary:
-            return ContextSummary(summary="Maintenance evidence", visual_evidence="")
-        if issubclass(request.schema, QueryBatch):
-            source = json.loads(request.text.splitlines()[-1])["sources"][0]
-            text = bool(source["text"])
-            return QueryBatch(
-                queries=[
-                    QuerySlot(
-                        slot=0,
-                        query=(
-                            f"What pressure is specified by {source['unit_id']}?"
-                            if text
-                            else f"Which color appears in {source['unit_id']}?"
-                        ),
-                        evidence_modality="text" if text else "image",
+def _scripted_response(schema_title, prompt):
+    if schema_title == VisualDescription.__name__:
+        return VisualDescription(description="A white square", has_visual_content=True)
+    if schema_title == Description.__name__:
+        return Description(description="Fixture maintenance documentation")
+    if schema_title == ContextSummary.__name__:
+        return ContextSummary(summary="Maintenance evidence", visual_evidence="")
+    if schema_title.startswith("QueryBatch"):
+        source = json.loads(prompt.splitlines()[-1])["sources"][0]
+        text = bool(source["text"])
+        return QueryBatch(
+            queries=[
+                QuerySlot(
+                    slot=0,
+                    query=(
+                        f"What pressure is specified by {source['unit_id']}?"
+                        if text
+                        else f"Which color appears in {source['unit_id']}?"
                     ),
-                    QuerySlot(slot=1, query=None, evidence_modality="none"),
-                    QuerySlot(slot=2, query=None, evidence_modality="none"),
-                ]
-            )
-        if request.schema is QueryMetadata:
-            return QueryMetadata(
-                has_answer=False,
-                actual_query_type="numerical",
-                actual_query_format="question",
-                classification_reasoning="Authored fixture judgment",
-            )
-        if request.schema is SelfSufficiencyJudgment:
-            return SelfSufficiencyJudgment(self_sufficiency=5, reasoning="Authored fixture judgment")
-        if request.schema is RelevanceJudgment:
-            return RelevanceJudgment(relevance=5, reasoning="Authored fixture judgment")
-        assert request.schema is Localization
-        return Localization(
-            supports=[
-                Support(
-                    unit_id=source["unit_id"],
-                    grade=2,
-                    modality="text" if source["text"] else "image",
-                    quote=source["text"],
-                    visual_evidence="" if source["text"] else "A white square",
-                    contribution="Authored fixture evidence",
-                )
-                for source in json.loads(request.text.splitlines()[-1])["sources"]
+                    evidence_modality="text" if text else "image",
+                ),
+                QuerySlot(slot=1, query=None, evidence_modality="none"),
+                QuerySlot(slot=2, query=None, evidence_modality="none"),
             ]
         )
+    if schema_title == QueryMetadata.__name__:
+        return QueryMetadata(
+            has_answer=False,
+            actual_query_type="numerical",
+            actual_query_format="question",
+            classification_reasoning="Authored fixture judgment",
+        )
+    if schema_title == SelfSufficiencyJudgment.__name__:
+        return SelfSufficiencyJudgment(self_sufficiency=5, reasoning="Authored fixture judgment")
+    if schema_title == RelevanceJudgment.__name__:
+        return RelevanceJudgment(relevance=5, reasoning="Authored fixture judgment")
+    assert schema_title == Localization.__name__
+    return Localization(
+        supports=[
+            Support(
+                unit_id=source["unit_id"],
+                grade=2,
+                modality="text" if source["text"] else "image",
+                quote=source["text"],
+                visual_evidence="" if source["text"] else "A white square",
+                contribution="Authored fixture evidence",
+            )
+            for source in json.loads(prompt.splitlines()[-1])["sources"]
+        ]
+    )
 
 
 def _model_options(root: Path) -> dict:
@@ -129,9 +139,8 @@ def test_directory_export_handoff_views_resume_and_relocation(tmp_path, monkeypa
         sdg_judge_options=options,
     )
     monkeypatch.setenv("TEST_SDG_KEY", "placeholder")
-    monkeypatch.setattr(
-        "data_designer_retrieval_sdg.multimodal.workflow.DataDesignerInference", ScriptedDirectoryInference
-    )
+    monkeypatch.setenv("DATA_DESIGNER_SKIP_MODEL_HEALTH_CHECKS", "1")
+    monkeypatch.setattr(ModelFacade, "acompletion", _complete_directory_request)
     output = run_sdg(cfg)
     handoff = cfg.output_dir / "generation_result.json"
     bundle = output.parent
@@ -154,10 +163,10 @@ def test_directory_export_handoff_views_resume_and_relocation(tmp_path, monkeypa
         assert all(row["query_group_id"] and row["neg_doc"] == [] for row in training["data"])
         assert all(positive["score"] == 2 for row in training["data"] for positive in row["pos_doc"])
 
-    def unexpected_inference(*args, **kwargs):
-        pytest.fail("A completed, verified resume must not create an inference client")
+    async def unexpected_inference(*args, **kwargs):
+        pytest.fail("A completed, verified resume must not call a model")
 
-    monkeypatch.setattr("data_designer_retrieval_sdg.multimodal.workflow.DataDesignerInference", unexpected_inference)
+    monkeypatch.setattr(ModelFacade, "acompletion", unexpected_inference)
     before = handoff.read_bytes()
     assert run_sdg(cfg.model_copy(update={"resume": "always"})) == output
     assert handoff.read_bytes() == before

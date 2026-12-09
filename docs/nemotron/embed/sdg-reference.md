@@ -81,9 +81,10 @@ sdg_judge_options:
   max_tokens: 8192
 ```
 
-The producer validates unknown fields and checks both role credentials before
-generation. Use provider-specific request fields only when your endpoint
-supports them.
+The producer checks active model deployments before starting generation. To use
+a separate judge for a named stage, supply its complete model settings under
+`sdg_options.judges`. Other stages use the shared judge. Use provider-specific
+request fields only when your endpoint supports them.
 
 If your chat endpoint supports JSON object output, you can enable JSON mode for
 both roles. The producer continues to validate every response against its
@@ -101,7 +102,7 @@ sdg_judge_options:
 ```
 
 Use a new `artifact_root` when changing model request settings for an existing
-run, because the response cache is bound to those settings.
+run, because the saved workflow is bound to those settings.
 
 ## Summary Embeddings
 
@@ -137,7 +138,7 @@ uv run nemotron embed sdg -c nemotron-3.5 \
 Optionally set `sdg_options.summary_embedding_revision` and
 `sdg_options.summary_embedding_device`. Local summary encoding defaults to CPU.
 Use `null` to clear inherited request options. An empty mapping merges with defaults and does not remove them.
-Summary embedding responses are validated and cached for resume.
+Data Designer checkpoints validated summary embedding responses.
 
 ## Context Planning and Selection
 
@@ -206,16 +207,17 @@ The check includes schema, output reserve, and image overhead. Incomplete
 settings fail. Oversized contexts split without dropping units; an indivisible
 oversized request must be preprocessed before retrying.
 
-The plugin accepts a complete bare or JSON-fenced structured response. Parsing
-or provider failures stop the run and preserve successful responses. Inspect
-failure diagnostics before resuming. Do not lower quality gates or alter accepted
-records to conceal a parsing failure. `missing_response_attempts=3` retries
-missing rows, not raised runtime failures.
+The plugin accepts a complete bare or JSON-fenced structured response. Data
+Designer controls model retries through `sdg_options.run_config`, including
+`max_conversation_restarts` and `max_conversation_correction_steps`.
+Remove `sdg_options.missing_response_attempts` from older profiles. Inspect
+the Data Designer stage diagnostics before resuming a failed run.
 
 ## Resume Generation
 
 Retrieval-first state lives under `<artifact_root>/stage0_sdg/multimodal`.
-Inspect failed attempts, then rerun the original command with `resume=always`:
+Inspect workflow metadata and checkpoints under `data_designer/multimodal`
+inside that directory, then rerun the original command with `resume=always`:
 
 ```bash
 uv run nemotron embed sdg -c nemotron-3.5 \
@@ -247,5 +249,5 @@ batching, resume, and model-role objects use named recipe settings. Do not place
 them inside `sdg_options`. Unknown or conflicting options fail validation.
 
 The recipe pins the producer and Data Designer in each stage project. Refer to
-the [pinned producer guide](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/a4c57f8013a6190a2a101b744ac82c90f67da937/plugins/data-designer-retrieval-sdg/docs/multimodal.md)
+the [pinned producer guide](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/data-designer-retrieval-sdg/v0.3.0/plugins/data-designer-retrieval-sdg/docs/multimodal.md)
 for the complete generation workflow and producer configuration contract.
