@@ -582,9 +582,8 @@ class FileTracker:
 
     def log_artifact(self, artifact: "Artifact", name: str, used_refs: list[str]) -> dict[str, Any]:
         """Publish artifact to local registry with metadata."""
-        version = self._registry.publish(
-            name, artifact._get_output_dir(), metadata=artifact.metadata
-        )
+        metadata = artifact.model_dump(mode="json", include={"metadata"})["metadata"]
+        version = self._registry.publish(name, artifact._get_output_dir(), metadata=metadata)
         return {
             "artifact_id": f"{name}:v{version.version}",
             "artifact_type": artifact.type,
