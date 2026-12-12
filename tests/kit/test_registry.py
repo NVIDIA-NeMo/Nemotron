@@ -15,7 +15,9 @@
 """Tests for nemotron.kit.registry module."""
 
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 
@@ -200,6 +202,63 @@ class TestArtifactRegistryFsspec:
             resolved = registry.resolve("my-artifact")
             assert resolved.exists()
             assert (resolved / "data.txt").read_text() == "test data"
+
+    def test_independent_writers_keep_versions_and_aliases(self, tmp_path: Path) -> None:
+        root = tmp_path / "registry"
+        first = ArtifactRegistry(root=root)
+        second = ArtifactRegistry(root=root)
+        source = tmp_path / "payload"
+        source.write_text("first")
+        first.publish("model", source)
+        second.publish("dataset", source)
+        first.alias("model", "stable", 1)
+        source.write_text("second")
+        assert second.publish("model", source).version == 2
+        first.alias("model", "candidate", 2)
+
+        reader = ArtifactRegistry(root=root)
+        assert set(reader.list()) == {"model", "dataset"}
+        assert (reader.resolve("dataset") / source.name).read_text() == "first"
+        assert (reader.resolve("model", "stable") / source.name).read_text() == "first"
+        assert (reader.resolve("model", "candidate") / source.name).read_text() == "second"
+
+    def test_concurrent_publishers_keep_their_payloads(self, tmp_path: Path) -> None:
+        root = tmp_path / "registry"
+        start = Barrier(4)
+
+        def publish(i: int) -> ArtifactVersion:
+            registry = ArtifactRegistry(root=root)
+            source = tmp_path / str(i) / "payload"
+            source.parent.mkdir()
+            source.write_text(str(i))
+            start.wait(timeout=10)
+            return registry.publish("model", source)
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            versions = list(pool.map(publish, range(4)))
+        reader = ArtifactRegistry(root=root)
+        assert sorted(v.version for v in versions) == [1, 2, 3, 4]
+        for i, version in enumerate(versions):
+            assert (reader.resolve("model", version.version) / "payload").read_text() == str(i)
+
+    def test_failed_publish_can_retry_without_overwriting_orphans(self, tmp_path: Path) -> None:
+        root = tmp_path / "registry"
+        registry = ArtifactRegistry(root=root)
+        source = tmp_path / "payload"
+        source.write_text("committed")
+        registry.publish("model", source)
+        source.write_text("retry")
+        with pytest.raises(TypeError):
+            registry.publish("model", source, metadata={"invalid": object()})
+        assert not (root / "model" / "v2").exists()
+        assert (registry.resolve("model") / source.name).read_text() == "committed"
+        assert registry.publish("model", source).version == 2
+
+        orphan = root / "model" / "v3"
+        orphan.mkdir()
+        (orphan / source.name).write_text("unindexed")
+        assert registry.publish("model", source).version == 4
+        assert (orphan / source.name).read_text() == "unindexed"
 
     def test_publish_increments_version(self):
         """Test that publishing increments version number."""
