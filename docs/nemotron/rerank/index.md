@@ -11,7 +11,7 @@ The two profiles use different data preparation and deployment paths:
 
 | Model | Profile | Input | Start Here |
 | --- | --- | --- | --- |
-| Nemotron 3.5 Rerank 1B | `nemotron-3.5` | Text-only, image-only, or paired documents prepared by the embedding recipe | [Nemotron 3.5 workflow](multimodal.md) |
+| Nemotron 3.5 Rerank 1B (default) or [8B](multimodal.md#fine-tune-rerank-8b) | `nemotron-3.5` | Text-only, image-only, or paired documents prepared by the embedding recipe | [Nemotron 3.5 workflow](multimodal.md) |
 | Llama Nemotron Rerank 1B v2 | `default` | Text | [Fine-tune rerankers on text data](text.md) |
 
 For Nemotron 3.5, prepare data with the embedding workflow, then run reranker
@@ -36,8 +36,8 @@ For the Nemotron 3.5 workflow, use these task guides:
   the complete source bundle and corpus references.
 - [Evaluate base and fine-tuned checkpoints](multimodal.md#3-evaluate-both-checkpoints)
   on a fixed candidate set.
-- [Deploy and compare served scores](multimodal.md#4-deploy-and-check-served-scores)
-  using the saved candidates and raw relevance scores.
+- Deploy [Rerank 1B](multimodal.md#serve-rerank-1b) or [Rerank 8B](multimodal.md#serve-rerank-8b)
+  and compare served scores on the saved candidates.
 - [Inspect shared data contracts](../embed/data-reference.md) and
   [configure multimodal generation](../embed/sdg-reference.md).
 

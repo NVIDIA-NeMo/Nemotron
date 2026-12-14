@@ -1,8 +1,9 @@
 # Fine-Tune Multimodal Rerankers
 
-Use the `nemotron-3.5` profile with `rerank finetune`, `rerank eval`, and
-`rerank deploy` for
-[Nemotron 3.5 Rerank 1B BF16](https://huggingface.co/nvidia/Nemotron-3.5-Rerank-1B-BF16).
+The `nemotron-3.5` profile fine-tunes
+[Nemotron 3.5 Rerank 1B BF16](https://huggingface.co/nvidia/Nemotron-3.5-Rerank-1B-BF16)
+by default. To fine-tune a larger model, use the [Rerank 8B overrides](#fine-tune-rerank-8b).
+
 Prepare data through the embedding workflow described below. Run the rerank
 stages explicitly and deploy the consolidated checkpoint directly with vLLM.
 Skip Stage 4 export for this model.
@@ -63,11 +64,11 @@ and the Stage 3 retriever independently.
 
 ## 2. Fine-Tune the Reranker
 
-Select the prepared embedding run and a separate directory for reranker
-artifacts. When switching from 8B to 1B, start a fresh `artifact_root` to avoid
-resuming an 8B checkpoint. Pass that root to training, evaluation, and
-deployment. It selects the checkpoint and evaluation output paths. Supply the
-input data paths separately.
+Start the default 1B run in a fresh reranker `artifact_root`, separate from
+the prepared embedding data. Use a different root for each model size and
+learning rate to avoid resuming another run's checkpoint. Pass the same root
+to training, evaluation, and deployment for a given run. Supply input data
+paths separately.
 
 For a prepared run at `./output/embed/multimodal-first-run`, inspect the
 configuration before training:
@@ -117,29 +118,39 @@ contains one positive and three negatives. The default `optimizer_backend=auto`
 selects FusedAdam when Transformer Engine is available. To use FlashAdamW
 consistently across runs, set `optimizer_backend=flash_adamw`.
 
-For [Rerank 8B](https://huggingface.co/nvidia/Nemotron-3.5-Rerank-8B-BF16),
-start with `learning_rate=5e-7`. Change the model ID and revision together.
-Preview the configuration with a fresh checkpoint directory:
+### Fine-Tune Rerank 8B
+
+For a new 8B run, start with `learning_rate=5e-7`. Change the model ID and
+revision together. Checkpoints can change, so use the
+[latest Rerank 8B revision](https://huggingface.co/nvidia/Nemotron-3.5-Rerank-8B-BF16/commits/main).
+A revision such as `a83e1ff1cc02745110586d723807b0ee0e09c422` is only an
+example. Resolve the current commit once and save it with your run settings
+for evaluation, base-model serving, and any later resume.
 
 ```bash
+export RERANK_8B_MODEL=nvidia/Nemotron-3.5-Rerank-8B-BF16
+export RERANK_8B_RUN=./output/rerank/8b-lr5e-7
+RERANK_8B_REVISION=$(uv run python -c '
+import os
+from huggingface_hub import model_info
+print(model_info(os.environ["RERANK_8B_MODEL"], revision="main").sha)
+')
+echo "${RERANK_8B_REVISION:?Check the revision lookup before continuing}"
+
 uv run nemotron rerank finetune -c nemotron-3.5 -d \
-  artifact_root=./output/rerank/8b-lr5e-7 \
+  artifact_root="$RERANK_8B_RUN" \
   train_data_path="$EMBED_RUN/stage1_data_prep/train_mined.automodel_unrolled.json" \
-  base_model=nvidia/Nemotron-3.5-Rerank-8B-BF16 \
-  model_revision=39aa01525864f736e63f1d5742fc4cf59e754abd \
+  base_model="$RERANK_8B_MODEL" model_revision="$RERANK_8B_REVISION" \
   learning_rate=5e-7
 ```
 
-Use the same `artifact_root`, `base_model`, and `model_revision` for local
-evaluation. For serving and endpoint evaluation, set
-`vllm_model=nvidia/Nemotron-3.5-Rerank-8B-BF16`. Pass the 8B revision when
-serving the base model. Budget about 80 GiB per full 8B checkpoint with
-FlashAdamW and 32-bit master weights.
+Check the preview and remove `-d` to train. Budget about 80 GiB per full
+8B checkpoint with FlashAdamW and 32-bit master weights.
 
 ## 3. Evaluate Both Checkpoints
 
-Compare the base and fine-tuned checkpoints on a fixed evaluation set. For the
-prepared embedding run above, select the same retrieval view used for training:
+Compare the default 1B base and fine-tuned checkpoints on a fixed evaluation
+set. Select the same retrieval view used for training.
 
 ```bash
 uv run nemotron rerank eval -c nemotron-3.5 \
@@ -173,13 +184,13 @@ checkpoints share the same candidates for a given reranker size.
 
 For local evaluation, `base_model` selects the size, including when evaluating
 only a fine-tuned checkpoint. For vLLM-only evaluation, `vllm_model` selects
-the size. To preview the 8B run above, use the same model ID and revision.
+the size. For the optional 8B run, evaluate with the model ID and revision
+used for training. This saves the candidates for the 8B serving example.
 
 ```bash
-uv run nemotron rerank eval -c nemotron-3.5 -d \
-  artifact_root=./output/rerank/8b-lr5e-7 \
-  base_model=nvidia/Nemotron-3.5-Rerank-8B-BF16 \
-  model_revision=39aa01525864f736e63f1d5742fc4cf59e754abd \
+uv run nemotron rerank eval -c nemotron-3.5 \
+  artifact_root="$RERANK_8B_RUN" \
+  base_model="$RERANK_8B_MODEL" model_revision="$RERANK_8B_REVISION" \
   sdg_input_path="$EMBED_RUN/stage0_sdg/generation_result.json" \
   retrieval_view=mixed
 ```
@@ -202,8 +213,10 @@ view, `top_k`, and `k_values` fixed. Compare held-out NDCG@10 and Recall@5 acros
 ## 4. Deploy and Check Served Scores
 
 After local evaluation finishes, start the server with Docker. Select an available
-host GPU with `gpus`; the example uses device `0`. `CUDA_VISIBLE_DEVICES` in your
+host GPU with `gpus`. The examples use device `0`. `CUDA_VISIBLE_DEVICES` in your
 shell does not select the container's GPU.
+
+### Serve Rerank 1B
 
 ```bash
 uv run nemotron rerank deploy -c nemotron-3.5 \
@@ -236,4 +249,52 @@ Stop the example server when you finish:
 
 ```bash
 docker stop nemotron-3.5-rerank
+docker rm nemotron-3.5-rerank
 ```
+
+### Serve Rerank 8B
+
+After [fine-tuning Rerank 8B](#fine-tune-rerank-8b) and running local 8B
+evaluation, make sure GPU 0 and port 8000 are free. The 8B artifact root
+selects the consolidated checkpoint. Set `vllm_model` to the name clients
+will request. The local checkpoint supplies the weights and processor.
+
+```bash
+uv run nemotron rerank deploy -c nemotron-3.5 \
+  artifact_root="$RERANK_8B_RUN" vllm_model="$RERANK_8B_MODEL" \
+  container_name=nemotron-3.5-rerank-8b gpus='device=0' detach=true
+curl --fail http://localhost:8000/health
+```
+
+Reuse the 8B run's candidates and compare `stage3_eval_served/vllm_rankings.json`
+with `stage3_eval/finetuned_rankings.json` under `$RERANK_8B_RUN`.
+
+```bash
+uv run nemotron rerank eval -c nemotron-3.5 \
+  artifact_root="$RERANK_8B_RUN" \
+  sdg_input_path="$EMBED_RUN/stage0_sdg/generation_result.json" \
+  retrieval_view=mixed \
+  first_stage_results_path="$RERANK_8B_RUN/stage3_eval/first_stage_results.json" \
+  eval_base=false eval_finetuned=false eval_vllm=true \
+  vllm_model="$RERANK_8B_MODEL" vllm_url=http://localhost:8000 \
+  output_dir="$RERANK_8B_RUN/stage3_eval_served"
+
+docker stop nemotron-3.5-rerank-8b
+docker rm nemotron-3.5-rerank-8b
+```
+
+To serve the public **base** 8B model, set `model_dir=null` and pass the
+same Hub revision used for local evaluation. Stop the previous server first.
+
+```bash
+uv run nemotron rerank deploy -c nemotron-3.5 \
+  model_dir=null vllm_model="$RERANK_8B_MODEL" \
+  model_revision="$RERANK_8B_REVISION" \
+  container_name=nemotron-3.5-rerank-8b-base gpus='device=0' detach=true
+curl --fail http://localhost:8000/health
+```
+
+For the base comparison, run the endpoint evaluation above with
+`output_dir="$RERANK_8B_RUN/stage3_eval_served_base"` and compare against
+`stage3_eval/base_rankings.json`. Stop and remove `nemotron-3.5-rerank-8b-base`
+when finished.
