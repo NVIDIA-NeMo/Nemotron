@@ -73,6 +73,11 @@ from nemotron.recipes.rerank._trust import validate_trust_remote_code
 STAGE_PATH = Path(__file__).parent
 DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "default.yaml"
 
+_NEMOTRON_3_5_RETRIEVERS = {
+    "nvidia/Nemotron-3.5-Rerank-1B-BF16": "nvidia/Nemotron-3.5-Embed-1B-BF16",
+    "nvidia/Nemotron-3.5-Rerank-8B-BF16": "nvidia/Nemotron-3.5-Embed-8B-BF16",
+}
+
 # Use NEMO_RUN_DIR for output when running via nemo-run
 _OUTPUT_BASE = Path(os.environ.get("NEMO_RUN_DIR", "."))
 DEFAULT_PROMPT_TEMPLATE = "question:{query} \n \n passage:{passage}"
@@ -125,7 +130,7 @@ class EvalConfig(RecipeSettings):
     # First-stage retrieval model (for generating candidates to re-rank)
     retrieval_model: str = Field(
         default="nvidia/llama-nemotron-embed-1b-v2",
-        description="Dense retrieval model for first-stage candidate generation.",
+        description="Dense retriever for candidate generation. 'auto' matches the Nemotron 3.5 reranker size.",
     )
 
     # Evaluation data
@@ -191,10 +196,17 @@ class EvalConfig(RecipeSettings):
 
     @model_validator(mode="after")
     def _check_eval_settings(self):
-        validate_trust_remote_code(
-            [self.base_model, self.retrieval_model],
-            allow_untrusted_remote_code=self.allow_untrusted_remote_code,
-        )
+        auto_retrieval = self.model_family == "nemotron_3_5" and self.retrieval_model == "auto"
+        model_refs = [self.base_model]
+        if self.first_stage_results_path is None or not auto_retrieval:
+            if auto_retrieval:
+                served_only = self.eval_vllm and not (self.eval_base or self.eval_finetuned)
+                reranker = self.vllm_model if served_only else self.base_model
+                if reranker not in _NEMOTRON_3_5_RETRIEVERS:
+                    raise ValueError(f"Cannot infer the embedder for {reranker!r}. Set retrieval_model explicitly.")
+                self.retrieval_model = _NEMOTRON_3_5_RETRIEVERS[reranker]
+            model_refs.append(self.retrieval_model)
+        validate_trust_remote_code(model_refs, allow_untrusted_remote_code=self.allow_untrusted_remote_code)
         if (self.sdg_input_path is None) != (self.retrieval_view is None):
             raise ValueError("sdg_input_path and retrieval_view must be set together")
         if self.sdg_input_path is not None and self.model_family != "nemotron_3_5":
@@ -678,7 +690,8 @@ def run_eval(cfg: EvalConfig) -> dict:
     print("Reranking Model Evaluation")
     print("=" * 60)
     print(f"Eval data:         {cfg.eval_data_path}")
-    print(f"Retrieval model:   {cfg.retrieval_model}")
+    if cfg.first_stage_results_path is None:
+        print(f"Retrieval model:   {cfg.retrieval_model}")
     print(f"Base reranker:     {cfg.base_model}")
     print(f"Finetuned reranker:{cfg.finetuned_model_path}")
     print(f"Top-k to re-rank:  {cfg.top_k}")

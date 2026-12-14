@@ -160,29 +160,44 @@ For independently labeled evaluation data, omit `sdg_input_path` and
 for relative `image_path` values in the corpus. Synthetic holdout metrics describe
 the generated query task; use independent labels for broader quality claims.
 
-### Compare Learning Rates on Fixed Candidates
+### Select Evaluation Candidates
 
-By default, Stage 3 retrieves 100 candidates per query with base Embed 1B.
-To use the top 50 from base Embed 8B, set the candidate depth and metric
-cutoffs together. The largest cutoff must fit the candidate list. Use
-`retrieval_view=image_and_text` if you selected that view during preparation.
+Stage 3 retrieves the top 50 documents per query and reports metrics at
+1, 5, 10, and 50. With `retrieval_model=auto`, the base and fine-tuned
+checkpoints share the same candidates for a given reranker size.
+
+| Reranker | Default evaluation retriever | Candidates per query |
+| --- | --- | ---: |
+| Rerank 1B | Base Embed 1B | 50 |
+| Rerank 8B | Base Embed 8B | 50 |
+
+For local evaluation, `base_model` selects the size, including when evaluating
+only a fine-tuned checkpoint. For vLLM-only evaluation, `vllm_model` selects
+the size. To preview the 8B run above, use the same model ID and revision.
 
 ```bash
-export CANDIDATE_RUN="$RERANK_RUN/stage3_eval_embed8b_top50"
-uv run nemotron rerank eval -c nemotron-3.5 \
-  artifact_root="$RERANK_RUN" \
+uv run nemotron rerank eval -c nemotron-3.5 -d \
+  artifact_root=./output/rerank/8b-lr5e-7 \
+  base_model=nvidia/Nemotron-3.5-Rerank-8B-BF16 \
+  model_revision=39aa01525864f736e63f1d5742fc4cf59e754abd \
   sdg_input_path="$EMBED_RUN/stage0_sdg/generation_result.json" \
-  retrieval_view=mixed \
-  retrieval_model=nvidia/Nemotron-3.5-Embed-8B-BF16 \
-  top_k=50 'k_values=[1,5,10,50]' output_dir="$CANDIDATE_RUN"
+  retrieval_view=mixed
 ```
 
+Set `retrieval_model` explicitly for a custom reranker ID, a local base model
+path, or a different pairing. For example, add
+`retrieval_model=nvidia/Nemotron-3.5-Embed-8B-BF16` to the 1B command to
+retrieve with Embed 8B. Stage 1 still mines with base Embed 8B by default
+for both sizes. If you change `top_k`, keep every value in `k_values` at
+or below that depth.
+
+### Compare Learning Rates on Fixed Candidates
+
 Use a fresh `artifact_root` for each learning rate. After the first evaluation,
-replace the `output_dir` override with
-`first_stage_results_path="$CANDIDATE_RUN/first_stage_results.json"`.
-This reuses the first run's candidates and writes scores under each new root.
-Keep the query set, retrieval view, `top_k`, and `k_values` fixed. Compare
-held-out NDCG@10 and Recall@5 across runs.
+pass `first_stage_results_path="$RERANK_RUN/stage3_eval/first_stage_results.json"`
+from that run to each subsequent evaluation. This skips retrieval and uses the
+saved candidates even if the reranker size changes. Keep the query set, retrieval
+view, `top_k`, and `k_values` fixed. Compare held-out NDCG@10 and Recall@5 across runs.
 
 ## 4. Deploy and Check Served Scores
 
