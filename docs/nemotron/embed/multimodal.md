@@ -89,19 +89,20 @@ separate text-embedding endpoint for summary clustering. Refer to
 That reference also shows how to enable JSON output mode when your endpoint
 supports it and returns malformed structured responses.
 
-No embedding checkpoint override is required for the 1B model.
-`NEMOTRON_3_5_EMBED_MODEL` changes the checkpoint selected for mining, training,
-and base evaluation. It does not update other profile settings.
+Stage 1 mines hard negatives with
+[base Embed 8B](https://huggingface.co/nvidia/Nemotron-3.5-Embed-8B-BF16)
+by default. Set `NEMOTRON_3_5_MINING_MODEL` to change the miner.
+`NEMOTRON_3_5_EMBED_MODEL` selects the checkpoint for fine-tuning and base
+evaluation, which defaults to Embed 1B. If you previously set this variable
+to select a local checkpoint for mining, set `NEMOTRON_3_5_MINING_MODEL`
+to that path as well.
 
-For an alternate checkpoint, match `nim_embedding_dimension` to its output size
-when evaluating a served endpoint. Also set `mining_embedding_dimension` when
-using `mining_backend=vllm`. For example, the
-[8B model card](https://huggingface.co/nvidia/Nemotron-3.5-Embed-8B-BF16#output)
-specifies 4,096 dimensions; the profile's served evaluation check defaults to
-2,048. Validate the alternate checkpoint's runtime and training settings, and
-keep its processor, prompts, pooling, normalization, and sequence limits aligned
-across stages. For directory input, also match `source_directory.tokenizer` and
-its token budget to the selected embedding model.
+For `mining_backend=vllm`, match `mining_embedding_dimension` to the served
+miner (4,096 for Embed 8B). For served evaluation, match
+`nim_embedding_dimension` to the evaluated model (2,048 for Embed 1B).
+When changing checkpoints, verify each model's processor, prompts, pooling,
+normalization, and sequence limits. For directory input, also match
+`source_directory.tokenizer` and its token budget to the selected embedding model.
 
 ## 3. Generate and Prepare Training Data
 
@@ -148,11 +149,15 @@ text-only units.
 
 To compare checkpoints on the same training data, mine once and reuse the
 same `train_mined.automodel_unrolled.json` and its referenced corpus for every
-run. For example, to mine with base Embed 8B and fine-tune Embed 1B, add
-`base_model=nvidia/Nemotron-3.5-Embed-8B-BF16` only to the `embed prep`
-command above. Stage 1 mines five negatives per query by default. Stage 2
+run. Stage 1 mines five negatives per query by default. Stage 2
 uses one positive and three negatives per training row. If you change
 `train_n_passages`, mine at least `train_n_passages - 1` negatives.
+
+To use the smaller miner for a single run, add
+`base_model=nvidia/Nemotron-3.5-Embed-1B-BF16` to `embed prep` or
+`prep.base_model=nvidia/Nemotron-3.5-Embed-1B-BF16` to `embed run`.
+Use a separate output directory when switching miners to preserve earlier
+training data.
 
 ## 4. Run a Short Training Check
 
@@ -330,7 +335,8 @@ python scripts/retrieval/smoke.py \
   --output /absolute/path/to/new-verification-run --gpu 0
 ```
 
-The script uses the stage lockfiles, mines negatives, trains for two steps,
+The script uses the stage lockfiles and a pinned Embed 1B checkpoint for
+both mining and training to keep the fixture small. It trains for two steps,
 resumes to four steps, and evaluates the base and saved models. It retains logs,
 checkpoint checks, metrics, and dependency lockfile hashes in the output directory.
 Add `--serve` to check vLLM deployment and endpoint evaluation with Docker.

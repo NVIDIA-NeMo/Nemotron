@@ -114,24 +114,38 @@ def test_invalid_image_budget_rejected():
         data_prep.DataPrepConfig(image_longest_edge=0)
 
 
-def test_vl_profile_native_override_preserves_image_processing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    "miner,overrides,expected_model",
+    [
+        (None, [], "nvidia/Nemotron-3.5-Embed-8B-BF16"),
+        ("/local/miner", [], "/local/miner"),
+        ("/local/miner", ["base_model=/other/miner"], "/other/miner"),
+    ],
+)
+def test_vl_profile_forwards_miner_and_image_processing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, miner, overrides, expected_model
 ) -> None:
-    """Switching the public VL profile to native mining must not select text encoding."""
+    """The mining command and its provenance must use the selected Stage 1 checkpoint."""
     run = Mock(return_value=SimpleNamespace(returncode=0, stderr=""))
     monkeypatch.setattr(data_prep.subprocess, "run", run)
     monkeypatch.setenv("NEMOTRON_3_5_EMBED_MODEL", "nvidia/test-nemotron-3.5-embed")
+    if miner is None:
+        monkeypatch.delenv("NEMOTRON_3_5_MINING_MODEL", raising=False)
+    else:
+        monkeypatch.setenv("NEMOTRON_3_5_MINING_MODEL", miner)
     output = tmp_path / "train_mined.automodel.json"
     output.write_text('{"corpus": {"path": "/corpus"}, "data": []}')
     cfg = load_pydantic_config(
         data_prep.STAGE_PATH / "config/nemotron-3.5.yaml",
-        ["mining_backend=automodel", f"output_dir={tmp_path}"],
+        ["mining_backend=automodel", f"output_dir={tmp_path}", *overrides],
         data_prep.DataPrepConfig,
     )
 
     assert cfg.model_family == "nemotron_3_5"
     assert data_prep.run_mining(cfg, tmp_path / "train.json") == output
     cmd = run.call_args.args[0]
+    assert cmd[cmd.index("--mining.model_name_or_path") + 1] == expected_model
+    assert json.loads(output.read_text())["mining"]["model"] == expected_model
     assert cmd[cmd.index("--mining.multimodal_encoder._target_") + 1] == (
         "nemotron.recipes.embed.mining_encoder.CheckpointMiningEncoderConfig"
     )

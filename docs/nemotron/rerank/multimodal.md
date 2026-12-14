@@ -52,9 +52,10 @@ Provide an AutoModel training JSON with a corpus reference, one positive per
 unrolled query row, and at least three negatives. To generate this input from
 a directory of text and image files or explicit source records, follow the
 [multimodal embedding walkthrough](../embed/multimodal.md)
-through Stage 1. The embedding model mines the negatives; the reranker then
-learns to score the resulting query–document pairs. Keep the complete prepared
-corpus with the training JSON so its relative corpus references resolve.
+through Stage 1. By default, `embed prep -c nemotron-3.5` mines hard negatives
+with base Embed 8B. The reranker learns to score the resulting query–document
+pairs. Keep the complete prepared corpus with the training JSON so its
+relative corpus references resolve.
 
 For a learning-rate sweep, [mine once](../embed/multimodal.md#3-generate-and-prepare-training-data)
 and pass the same `train_data_path` to each run. You can choose the miner

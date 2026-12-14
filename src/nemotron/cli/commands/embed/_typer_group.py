@@ -75,6 +75,7 @@ def info() -> None:
     console.print()
     console.print("[bold]Model Profiles:[/bold]")
     console.print("  - nemotron-3.5: nvidia/Nemotron-3.5-Embed-1B-BF16 (text and images; local stages 1-3)")
+    console.print("    Hard-negative miner: nvidia/Nemotron-3.5-Embed-8B-BF16 (prep)")
     console.print("  - nemotron-3: nvidia/Nemotron-3-Embed-1B-BF16 (text)")
     console.print("  - llama: nvidia/llama-nemotron-embed-1b-v2 (export path)")
     console.print()
