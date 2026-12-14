@@ -12,10 +12,11 @@ train_data_path: ${oc.env:NEMO_RUN_DIR,.}/output/rerank/stage1_prep/train_mined.
 checkpoint_dir: ${artifact_root}/stage2_finetune/checkpoints
 
 num_epochs: 1
-global_batch_size: 32
+global_batch_size: 8
 local_batch_size: 1
-learning_rate: 2.0e-6
-lr_warmup_steps: 20
+# For Nemotron 3.5 Rerank 8B, override both the model ID and revision, then set learning_rate=5e-7.
+learning_rate: 5.0e-6
+lr_warmup_steps: 100
 lr_decay_style: linear
 weight_decay: 0.01
 optimizer_backend: auto

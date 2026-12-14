@@ -146,6 +146,14 @@ Select another [retrieval view](data-reference.md#retrieval-views) only when you
 intend to restrict the document content. In particular, `image_and_text` excludes
 text-only units.
 
+To compare checkpoints on the same training data, mine once and reuse the
+same `train_mined.automodel_unrolled.json` and its referenced corpus for every
+run. For example, to mine with base Embed 8B and fine-tune Embed 1B, add
+`base_model=nvidia/Nemotron-3.5-Embed-8B-BF16` only to the `embed prep`
+command above. Stage 1 mines five negatives per query by default. Stage 2
+uses one positive and three negatives per training row. If you change
+`train_n_passages`, mine at least `train_n_passages - 1` negatives.
+
 ## 4. Run a Short Training Check
 
 Keep the profile's pooling, normalization, prompts, image processor settings,
@@ -173,12 +181,30 @@ rate in the log. To reuse prepared data with a new root, set `train_data_path`
 to the existing Stage 1 JSON and `sdg_input_path` to the original Stage 0 handoff
 for evaluation. Keep the complete source bundle available.
 
-Choose a full training budget by setting `num_epochs` or by clearing it with
-`num_epochs=null` and setting `max_steps`. The profile defaults to one epoch,
-`learning_rate=2e-6`, a global batch of eight, and four passages per query.
-Mine at least `train_n_passages - 1` negatives, and adjust warmup and checkpoint
-intervals to the selected budget. A lower training loss does not establish
-better retrieval quality.
+### Choose a Learning Rate for a Full Run
+
+The 1B profile uses `learning_rate=5e-6`, one epoch, a global batch of 8,
+a local batch of 1, 100 warmup steps, and linear decay. To set a step budget,
+pass `num_epochs=null` and `max_steps` together. Adjust warmup and checkpoint
+intervals to fit the number of optimizer steps.
+
+For Embed 8B, start with `learning_rate=5e-7`. Changing the model alone
+leaves the learning rate at the 1B default. Preview an 8B run that reuses
+the prepared data in `$EMBED_RUN`:
+
+```bash
+uv run nemotron embed finetune -c nemotron-3.5 -d \
+  artifact_root=./output/embed/8b-lr5e-7 \
+  train_data_path="$EMBED_RUN/stage1_data_prep/train_mined.automodel_unrolled.json" \
+  base_model=nvidia/Nemotron-3.5-Embed-8B-BF16 \
+  learning_rate=5e-7
+```
+
+Treat these rates as starting points. Use a fresh artifact root for each
+rate and compare retrieval NDCG@10 on the same held-out queries and full
+corpus. For the 8B example, pass the same `artifact_root` and `base_model`
+to local evaluation along with
+`sdg_input_path="$EMBED_RUN/stage0_sdg/generation_result.json"`.
 
 `checkpoint.max_recent_checkpoints=1` retains the newest recent checkpoint plus
 any directories protected by pointers such as `LATEST` or `LOWEST_VAL`. This

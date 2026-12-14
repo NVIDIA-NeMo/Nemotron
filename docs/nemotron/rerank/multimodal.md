@@ -56,6 +56,10 @@ through Stage 1. The embedding model mines the negatives; the reranker then
 learns to score the resulting query–document pairs. Keep the complete prepared
 corpus with the training JSON so its relative corpus references resolve.
 
+For a learning-rate sweep, [mine once](../embed/multimodal.md#3-generate-and-prepare-training-data)
+and pass the same `train_data_path` to each run. You can choose the miner
+and the Stage 3 retriever independently.
+
 ## 2. Fine-Tune the Reranker
 
 Select the prepared embedding run and a separate directory for reranker
@@ -104,6 +108,33 @@ A completed training run establishes checkpoint creation. Evaluate the trained
 reranker with representative, independently labeled query–document pairs before
 using it in a retrieval application.
 
+### Choose a Learning Rate and Model Size
+
+The 1B profile uses `learning_rate=5e-6`, one epoch, a global batch of 8,
+a local batch of 1, 100 warmup steps, and linear decay. Each training row
+contains one positive and three negatives. The default `optimizer_backend=auto`
+selects FusedAdam when Transformer Engine is available. To use FlashAdamW
+consistently across runs, set `optimizer_backend=flash_adamw`.
+
+For [Rerank 8B](https://huggingface.co/nvidia/Nemotron-3.5-Rerank-8B-BF16),
+start with `learning_rate=5e-7`. Change the model ID and revision together.
+Preview the configuration with a fresh checkpoint directory:
+
+```bash
+uv run nemotron rerank finetune -c nemotron-3.5 -d \
+  artifact_root=./output/rerank/8b-lr5e-7 \
+  train_data_path="$EMBED_RUN/stage1_data_prep/train_mined.automodel_unrolled.json" \
+  base_model=nvidia/Nemotron-3.5-Rerank-8B-BF16 \
+  model_revision=39aa01525864f736e63f1d5742fc4cf59e754abd \
+  learning_rate=5e-7
+```
+
+Use the same `artifact_root`, `base_model`, and `model_revision` for local
+evaluation. For serving and endpoint evaluation, set
+`vllm_model=nvidia/Nemotron-3.5-Rerank-8B-BF16`. Pass the 8B revision when
+serving the base model. Budget about 80 GiB per full 8B checkpoint with
+FlashAdamW and 32-bit master weights.
+
 ## 3. Evaluate Both Checkpoints
 
 Compare the base and fine-tuned checkpoints on a fixed evaluation set. For the
@@ -127,6 +158,30 @@ For independently labeled evaluation data, omit `sdg_input_path` and
 `corpus.jsonl`, `queries.jsonl`, and `qrels/test.tsv`. Set `image_root` to the root
 for relative `image_path` values in the corpus. Synthetic holdout metrics describe
 the generated query task; use independent labels for broader quality claims.
+
+### Compare Learning Rates on Fixed Candidates
+
+By default, Stage 3 retrieves 100 candidates per query with base Embed 1B.
+To use the top 50 from base Embed 8B, set the candidate depth and metric
+cutoffs together. The largest cutoff must fit the candidate list. Use
+`retrieval_view=image_and_text` if you selected that view during preparation.
+
+```bash
+export CANDIDATE_RUN="$RERANK_RUN/stage3_eval_embed8b_top50"
+uv run nemotron rerank eval -c nemotron-3.5 \
+  artifact_root="$RERANK_RUN" \
+  sdg_input_path="$EMBED_RUN/stage0_sdg/generation_result.json" \
+  retrieval_view=mixed \
+  retrieval_model=nvidia/Nemotron-3.5-Embed-8B-BF16 \
+  top_k=50 'k_values=[1,5,10,50]' output_dir="$CANDIDATE_RUN"
+```
+
+Use a fresh `artifact_root` for each learning rate. After the first evaluation,
+replace the `output_dir` override with
+`first_stage_results_path="$CANDIDATE_RUN/first_stage_results.json"`.
+This reuses the first run's candidates and writes scores under each new root.
+Keep the query set, retrieval view, `top_k`, and `k_values` fixed. Compare
+held-out NDCG@10 and Recall@5 across runs.
 
 ## 4. Deploy and Check Served Scores
 

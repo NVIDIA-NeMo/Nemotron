@@ -355,6 +355,22 @@ def test_vl_stages_pin_their_selected_automodel_runtime() -> None:
     }
 
 
+@pytest.mark.parametrize("module", [embed_train, rerank_train])
+def test_multimodal_training_schedule_matches_native_template(module, monkeypatch):
+    monkeypatch.setattr(module, "_can_import_fused_adam", lambda: (False, "unavailable"))
+    monkeypatch.setattr(module, "_can_import_flash_adamw", lambda: (True, None))
+    cfg = load_pydantic_config(module.STAGE_PATH / "config/nemotron-3.5.yaml", [], module.FinetuneConfig)
+    native, _ = module._load_automodel_config(cfg, dict)
+    schedule = native["step_scheduler"]
+
+    assert cfg.learning_rate == native["optimizer"]["lr"] == 5e-6
+    assert cfg.lr_warmup_steps == native["lr_scheduler"]["lr_warmup_steps"] == 100
+    assert cfg.global_batch_size == schedule["global_batch_size"] == 8
+    assert cfg.local_batch_size == schedule["local_batch_size"] == 1
+    assert cfg.checkpoint_every_steps == schedule["ckpt_every_steps"]
+    assert cfg.val_every_steps == schedule["val_every_steps"]
+
+
 def test_public_profiles_declare_dependency_and_safe_data_contract() -> None:
     root = Path(embed_train.__file__).parents[2]
     raw = yaml.safe_load((root / "embed/stage2_finetune/config/nemotron-3.5.yaml").read_text())

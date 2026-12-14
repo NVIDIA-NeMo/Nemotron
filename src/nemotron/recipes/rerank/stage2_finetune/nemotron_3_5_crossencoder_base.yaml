@@ -15,8 +15,8 @@ temperature: 1.0
 step_scheduler:
   global_batch_size: 8
   local_batch_size: 1
-  ckpt_every_steps: 500
-  val_every_steps: 500
+  ckpt_every_steps: 100
+  val_every_steps: 100
   num_epochs: 1
 
 model:
@@ -63,7 +63,7 @@ dataloader:
 
 optimizer:
   _target_: transformer_engine.pytorch.optimizers.fused_adam.FusedAdam
-  lr: 2.0e-6
+  lr: 5.0e-6
   weight_decay: 0.01
   adam_w_mode: true
   bias_correction: true

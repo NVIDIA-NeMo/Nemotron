@@ -59,7 +59,7 @@ dataloader:
 
 optimizer:
   _target_: transformer_engine.pytorch.optimizers.fused_adam.FusedAdam
-  lr: 2.0e-6
+  lr: 5.0e-6
   weight_decay: 0.01
   adam_w_mode: true
   bias_correction: true
