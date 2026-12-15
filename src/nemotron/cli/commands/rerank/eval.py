@@ -72,6 +72,9 @@ def _execute_eval(cfg: RecipeConfig, *, experiment=None):
     )
 
     for_remote = cfg.mode != "local"
+    if cfg.dry_run and job_config.get("retrieval_model") == "auto" and not cfg.passthrough:
+        # Preview the effective model after dotlist overrides without freezing it in the saved profile.
+        job_config.retrieval_model = EvalConfig(**extract_train_config(job_config)).retrieval_model
     display_job_config(job_config, for_remote=for_remote)
 
     if cfg.dry_run:

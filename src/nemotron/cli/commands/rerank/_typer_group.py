@@ -75,8 +75,9 @@ def info() -> None:
     console.print()
     console.print("[bold]Model Profiles:[/bold]")
     console.print("  - default: nvidia/llama-nemotron-rerank-1b-v2 (text QA workflow)")
-    console.print("  - nemotron-3.5: nvidia/Nemotron-3.5-Rerank-8B-BF16 (text and images)")
+    console.print("  - nemotron-3.5: nvidia/Nemotron-3.5-Rerank-1B-BF16 (text and images)")
     console.print("  Nemotron 3.5 reuses embedding data, then runs finetune, eval, and deploy.")
+    console.print("  Evaluation uses the top 50 from the matching base Embed model (1B or 8B).")
     console.print("  Guides: docs/nemotron/rerank/index.md")
 
 

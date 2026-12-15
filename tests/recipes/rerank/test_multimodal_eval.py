@@ -181,7 +181,7 @@ def test_image_only_policy_keeps_text_only_documents(tmp_path, endpoint):
 def test_profile_selects_native_family_and_training_revision():
     config = load_pydantic_config(eval_module.STAGE_PATH / "config/nemotron-3.5.yaml", [], eval_module.EvalConfig)
     assert config.model_family == "nemotron_3_5"
-    assert config.model_revision == "39aa01525864f736e63f1d5742fc4cf59e754abd"
+    assert config.model_revision == "3beced21c39e9b7749480654af0a73fa9b343d4d"
     assert config.max_length == 4096
     assert config.batch_size == 1
     assert config.query_prefix is None

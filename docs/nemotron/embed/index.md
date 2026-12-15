@@ -14,7 +14,7 @@ The profile determines the data format, training environment, and deployment pat
 
 | Model | Profile | Input | Start Here |
 | --- | --- | --- | --- |
-| Nemotron 3.5 Embed 1B | `nemotron-3.5` | Text-only, image-only, or paired documents | [Nemotron 3.5 workflow](multimodal.md) |
+| Nemotron 3.5 Embed 1B (default) or [8B](multimodal.md#fine-tune-embed-8b) | `nemotron-3.5` | Text-only, image-only, or paired documents | [Nemotron 3.5 workflow](multimodal.md) |
 | Nemotron 3 Embed 1B | `nemotron-3` | Text | [Fine-tune embeddings on text data](text.md) |
 | Llama Nemotron Embed 1B v2 | `llama` | Text | [Llama profile selection](text.md#choose-a-model-profile) |
 
@@ -44,7 +44,7 @@ For the text QA workflow, refer to [evaluation metrics](text.md#evaluation-metri
 For the Nemotron 3.5 workflow, use these task guides:
 
 - [Evaluate independent data](multimodal.md#evaluate-independent-data).
-- [Serve a multimodal checkpoint](multimodal.md#serve-the-consolidated-checkpoint).
+- Serve a [1B checkpoint](multimodal.md#serve-embed-1b) or [8B checkpoint](multimodal.md#serve-embed-8b).
 - [Verify the workflow](multimodal.md#run-a-basic-verification) with a small fixture.
 - [Troubleshoot a multimodal run](multimodal.md#troubleshoot-a-run).
 - [Train a reranker from prepared embedding data](../rerank/multimodal.md).

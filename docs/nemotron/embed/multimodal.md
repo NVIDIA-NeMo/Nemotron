@@ -1,11 +1,13 @@
 # Fine-Tune Multimodal Embeddings
 
-Use `nemotron-3.5` to fine-tune the public
-[Nemotron 3.5 Embed 1B BF16 checkpoint](https://huggingface.co/nvidia/Nemotron-3.5-Embed-1B-BF16)
-for text queries over text, images, or paired documents. This guide takes you
-from a directory of text files, images, or both to a mined training set, a
-consolidated checkpoint, and a base-versus-fine-tuned retrieval comparison.
-Images are optional; text-only directories use the same workflow.
+The `nemotron-3.5` profile fine-tunes
+[Nemotron 3.5 Embed 1B BF16](https://huggingface.co/nvidia/Nemotron-3.5-Embed-1B-BF16)
+by default. Stage 1 uses Embed 8B to mine hard negatives for either model size.
+To fine-tune a larger model, use the [Embed 8B overrides](#fine-tune-embed-8b).
+
+This guide shows how to prepare text, images, or paired documents for retrieval
+with text queries. You’ll mine training examples, fine-tune the model, and
+compare the consolidated checkpoint with the base model.
 
 For model selection and other workflows, refer to [Nemotron Embedding Fine-Tuning](index.md).
 
@@ -89,19 +91,21 @@ separate text-embedding endpoint for summary clustering. Refer to
 That reference also shows how to enable JSON output mode when your endpoint
 supports it and returns malformed structured responses.
 
-No embedding checkpoint override is required for the 1B model.
-`NEMOTRON_3_5_EMBED_MODEL` changes the checkpoint selected for mining, training,
-and base evaluation. It does not update other profile settings.
+Stage 1 mines hard negatives with
+[base Embed 8B](https://huggingface.co/nvidia/Nemotron-3.5-Embed-8B-BF16)
+by default. Set `NEMOTRON_3_5_MINING_MODEL` to change the miner.
+`NEMOTRON_3_5_EMBED_MODEL` selects the checkpoint for fine-tuning and base
+evaluation, which defaults to Embed 1B. If you previously set this variable
+to select a local checkpoint for mining, set `NEMOTRON_3_5_MINING_MODEL`
+to that path as well.
 
-For an alternate checkpoint, match `nim_embedding_dimension` to its output size
-when evaluating a served endpoint. Also set `mining_embedding_dimension` when
-using `mining_backend=vllm`. For example, the
-[8B model card](https://huggingface.co/nvidia/Nemotron-3.5-Embed-8B-BF16#output)
-specifies 4,096 dimensions; the profile's served evaluation check defaults to
-2,048. Validate the alternate checkpoint's runtime and training settings, and
-keep its processor, prompts, pooling, normalization, and sequence limits aligned
-across stages. For directory input, also match `source_directory.tokenizer` and
-its token budget to the selected embedding model.
+For `mining_backend=vllm`, match `mining_embedding_dimension` to the served
+miner (4,096 for Embed 8B). For served evaluation, match
+`nim_embedding_dimension` to the evaluated model (2,048 for Embed 1B or
+4,096 for Embed 8B).
+When changing checkpoints, verify each model's processor, prompts, pooling,
+normalization, and sequence limits. For directory input, also match
+`source_directory.tokenizer` and its token budget to the selected embedding model.
 
 ## 3. Generate and Prepare Training Data
 
@@ -146,6 +150,18 @@ Select another [retrieval view](data-reference.md#retrieval-views) only when you
 intend to restrict the document content. In particular, `image_and_text` excludes
 text-only units.
 
+To compare checkpoints on the same training data, mine once and reuse the
+same `train_mined.automodel_unrolled.json` and its referenced corpus for every
+run. Stage 1 mines five negatives per query by default. Stage 2
+uses one positive and three negatives per training row. If you change
+`train_n_passages`, mine at least `train_n_passages - 1` negatives.
+
+To use the smaller miner for a single run, add
+`base_model=nvidia/Nemotron-3.5-Embed-1B-BF16` to `embed prep` or
+`prep.base_model=nvidia/Nemotron-3.5-Embed-1B-BF16` to `embed run`.
+Use a separate output directory when switching miners to preserve earlier
+training data.
+
 ## 4. Run a Short Training Check
 
 Keep the profile's pooling, normalization, prompts, image processor settings,
@@ -173,12 +189,15 @@ rate in the log. To reuse prepared data with a new root, set `train_data_path`
 to the existing Stage 1 JSON and `sdg_input_path` to the original Stage 0 handoff
 for evaluation. Keep the complete source bundle available.
 
-Choose a full training budget by setting `num_epochs` or by clearing it with
-`num_epochs=null` and setting `max_steps`. The profile defaults to one epoch,
-`learning_rate=2e-6`, a global batch of eight, and four passages per query.
-Mine at least `train_n_passages - 1` negatives, and adjust warmup and checkpoint
-intervals to the selected budget. A lower training loss does not establish
-better retrieval quality.
+### Choose a Learning Rate for a Full Run
+
+The 1B profile uses `learning_rate=5e-6`, one epoch, a global batch of 8,
+a local batch of 1, 100 warmup steps, and linear decay. To set a step budget,
+pass `num_epochs=null` and `max_steps` together. Adjust warmup and checkpoint
+intervals to fit the number of optimizer steps.
+
+Use a fresh `artifact_root` for each model size and learning rate. Compare
+retrieval NDCG@10 on the same held-out queries and full corpus.
 
 `checkpoint.max_recent_checkpoints=1` retains the newest recent checkpoint plus
 any directories protected by pointers such as `LATEST` or `LOWEST_VAL`. This
@@ -191,17 +210,65 @@ size and the space needed while the next checkpoint is written. Review warnings
 before scaling. These estimates exclude model caches, data, and concurrent jobs;
 they do not guarantee that a run fits.
 
+### Fine-Tune Embed 8B
+
+For a new 8B run, use the [latest Embed 8B revision](https://huggingface.co/nvidia/Nemotron-3.5-Embed-8B-BF16/commits/main).
+The checkpoint can change. A revision such as
+`a9e9f4e2bcfbebc07bfc37f415e90ec88e3ed894` is only an example.
+Embed accepts a Hub ID or a local snapshot path in `base_model`. Use the
+Hub ID to preview the run without downloading weights.
+
+```bash
+export EMBED_8B_MODEL=nvidia/Nemotron-3.5-Embed-8B-BF16
+export EMBED_8B_RUN=./output/embed/8b-lr5e-7
+EMBED_8B_BASE="$EMBED_8B_MODEL"
+```
+
+For a dry run only, skip the download below. Before training, download the
+latest snapshot once. Save the returned path with your run settings and
+reuse it for evaluation and any later resume.
+
+```bash
+EMBED_8B_BASE=$(uv run python -c '
+import os
+from huggingface_hub import snapshot_download
+print(snapshot_download(os.environ["EMBED_8B_MODEL"], revision="main"))
+')
+echo "${EMBED_8B_BASE:?Check the snapshot download before continuing}"
+```
+
+Keep `$EMBED_RUN` pointed at the prepared data. Start with
+`learning_rate=5e-7` because changing only the model leaves the 1B learning
+rate in effect. Preview the configuration, then remove `-d` to train.
+
+```bash
+uv run nemotron embed finetune -c nemotron-3.5 -d \
+  artifact_root="$EMBED_8B_RUN" \
+  train_data_path="$EMBED_RUN/stage1_data_prep/train_mined.automodel_unrolled.json" \
+  base_model="$EMBED_8B_BASE" learning_rate=5e-7
+```
+
 ## 5. Evaluate Both Checkpoints
 
-Keep the default `mixed` view used for preparation and enable the base model
-explicitly. The multimodal profile evaluates only the fine-tuned checkpoint by
-default.
+For the default 1B run, keep the `mixed` view used for preparation and enable
+the base model explicitly. By default, evaluation runs only on the fine-tuned
+checkpoint.
 
 ```bash
 uv run nemotron embed eval -c nemotron-3.5 \
   artifact_root="$EMBED_RUN" \
   eval_base=true eval_finetuned=true eval_nim=false
 python -m json.tool "$EMBED_RUN/stage3_eval/eval_results.json"
+```
+
+For the optional 8B run, evaluate the saved snapshot and the 8B checkpoint
+against the original run's held-out queries.
+
+```bash
+uv run nemotron embed eval -c nemotron-3.5 \
+  artifact_root="$EMBED_8B_RUN" base_model="$EMBED_8B_BASE" \
+  sdg_input_path="$EMBED_RUN/stage0_sdg/generation_result.json" \
+  eval_base=true eval_finetuned=true eval_nim=false
 ```
 
 Check for both `base` and `finetuned` results. Each model encodes the queries and
@@ -240,8 +307,12 @@ of generalization. Rebuild the retrieval index after changing checkpoints.
 
 ## Serve the Consolidated Checkpoint
 
-Skip Stage 4: `nemotron-3.5` has no export profile. Install Docker with NVIDIA
-GPU support, then preview and launch vLLM using the same artifact root:
+The `nemotron-3.5` profile serves the consolidated checkpoint directly.
+Skip Stage 4 and install Docker with NVIDIA GPU support.
+
+### Serve Embed 1B
+
+Preview and launch vLLM using the default 1B run's artifact root.
 
 ```bash
 uv run nemotron embed deploy -c nemotron-3.5 -d \
@@ -293,6 +364,42 @@ Detached containers remain for log inspection. With `detach=false`, the command
 stays attached and reports server failures through its exit status;
 `remove_on_exit=true` removes only attached containers.
 
+### Serve Embed 8B
+
+After [fine-tuning Embed 8B](#fine-tune-embed-8b), free GPU 0 and port 8000
+by stopping any previous example server. Use the 8B run's checkpoint and
+set `nim_model` to the name clients will request. The explicit `model_dir`
+also overrides any `NEMOTRON_3_5_EMBED_DEPLOY_CHECKPOINT` setting.
+
+```bash
+uv run nemotron embed deploy -c nemotron-3.5 \
+  artifact_root="$EMBED_8B_RUN" \
+  model_dir="$EMBED_8B_RUN/stage2_finetune/checkpoints/LATEST/model/consolidated" \
+  nim_model="$EMBED_8B_MODEL" container_name=nemotron-3.5-embed-8b \
+  gpus='device=0' detach=true
+
+curl --fail-with-body http://localhost:8000/v2/embed \
+  -H 'Content-Type: application/json' \
+  -d '{"texts":["What is the operating temperature?"],"model":"nvidia/Nemotron-3.5-Embed-8B-BF16","input_type":"query","embedding_types":["float"]}'
+```
+
+Expect a 4,096-dimensional vector. Evaluate the endpoint alone so vLLM can
+use the GPU. Compare the results with the 8B local evaluation under
+`$EMBED_8B_RUN/stage3_eval`.
+
+```bash
+uv run nemotron embed eval -c nemotron-3.5 \
+  artifact_root="$EMBED_8B_RUN" \
+  sdg_input_path="$EMBED_RUN/stage0_sdg/generation_result.json" \
+  eval_base=false eval_finetuned=false eval_nim=true \
+  embedding_api_backend=vllm nim_url=http://localhost:8000 \
+  nim_model="$EMBED_8B_MODEL" nim_embedding_dimension=4096 \
+  output_dir="$EMBED_8B_RUN/stage3_eval_served"
+
+docker stop nemotron-3.5-embed-8b
+docker rm nemotron-3.5-embed-8b
+```
+
 ## Run a Basic Verification
 
 The repository includes a small, fictional text-and-image fixture for checking
@@ -304,17 +411,19 @@ python scripts/retrieval/smoke.py \
   --output /absolute/path/to/new-verification-run --gpu 0
 ```
 
-The script uses the stage lockfiles, mines negatives, trains for two steps,
+The script uses the stage lockfiles and a pinned Embed 1B checkpoint for
+both mining and training to keep the fixture small. It trains for two steps,
 resumes to four steps, and evaluates the base and saved models. It retains logs,
 checkpoint checks, metrics, and dependency lockfile hashes in the output directory.
 Add `--serve` to check vLLM deployment and endpoint evaluation with Docker.
 The script removes only the serving container it creates.
 
-Add `--rerank --rerank-gpus 0,1` to exercise full 8B reranker checkpoint saving
+Add `--rerank --rerank-gpus 0,1` to exercise full 1B reranker checkpoint saving
 and resume with the production writer. Provision GPU and host memory as described
 in the [reranker guide](../rerank/multimodal.md#checkpoint-resources).
-Reserve approximately 160 GiB for two full reranker checkpoints, plus model
-caches, embedding outputs, and other data. The script does not delete checkpoints.
+With FlashAdamW and 32-bit master weights, reserve about 30 GiB for two full
+reranker checkpoints, plus model caches, embedding outputs, and other data.
+The script does not delete checkpoints.
 
 This fixture checks execution. It does not call hosted synthetic data generation
 models or measure adaptation quality.

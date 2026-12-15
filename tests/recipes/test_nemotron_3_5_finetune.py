@@ -355,6 +355,22 @@ def test_vl_stages_pin_their_selected_automodel_runtime() -> None:
     }
 
 
+@pytest.mark.parametrize("module", [embed_train, rerank_train])
+def test_multimodal_training_schedule_matches_native_template(module, monkeypatch):
+    monkeypatch.setattr(module, "_can_import_fused_adam", lambda: (False, "unavailable"))
+    monkeypatch.setattr(module, "_can_import_flash_adamw", lambda: (True, None))
+    cfg = load_pydantic_config(module.STAGE_PATH / "config/nemotron-3.5.yaml", [], module.FinetuneConfig)
+    native, _ = module._load_automodel_config(cfg, dict)
+    schedule = native["step_scheduler"]
+
+    assert cfg.learning_rate == native["optimizer"]["lr"] == 5e-6
+    assert cfg.lr_warmup_steps == native["lr_scheduler"]["lr_warmup_steps"] == 100
+    assert cfg.global_batch_size == schedule["global_batch_size"] == 8
+    assert cfg.local_batch_size == schedule["local_batch_size"] == 1
+    assert cfg.checkpoint_every_steps == schedule["ckpt_every_steps"]
+    assert cfg.val_every_steps == schedule["val_every_steps"]
+
+
 def test_public_profiles_declare_dependency_and_safe_data_contract() -> None:
     root = Path(embed_train.__file__).parents[2]
     raw = yaml.safe_load((root / "embed/stage2_finetune/config/nemotron-3.5.yaml").read_text())
@@ -430,7 +446,7 @@ def test_rerank_routes_processor_and_revision(tmp_path, monkeypatch, family):
     monkeypatch.setattr(rerank_train, "_load_automodel_config", lambda cfg, node: (base, "fused_adam"))
     cfg = rerank_train.FinetuneConfig(
         model_family=family,
-        model_revision="39aa01525864f736e63f1d5742fc4cf59e754abd",
+        model_revision="3beced21c39e9b7749480654af0a73fa9b343d4d",
         train_data_path=_mined_training_file(tmp_path),
         checkpoint_dir=tmp_path / "checkpoints",
         train_n_passages=4,
@@ -486,8 +502,8 @@ def test_rerank_vl_automatic_attention_uses_sdpa_even_with_flash_installed(tmp_p
 def test_released_reranker_profile_and_runtime_pin():
     stage = Path(rerank_train.__file__).parent
     cfg = load_pydantic_config(stage / "config/nemotron-3.5.yaml", [], rerank_train.FinetuneConfig)
-    assert cfg.base_model == "nvidia/Nemotron-3.5-Rerank-8B-BF16"
-    assert cfg.model_revision == "39aa01525864f736e63f1d5742fc4cf59e754abd"
+    assert cfg.base_model == "nvidia/Nemotron-3.5-Rerank-1B-BF16"
+    assert cfg.model_revision == "3beced21c39e9b7749480654af0a73fa9b343d4d"
     assert cfg.model_family == "nemotron_3_5" and cfg.temperature == 0.05
     legacy = load_pydantic_config(stage / "config/default.yaml", [], rerank_train.FinetuneConfig)
     assert cfg.checkpoint_dir != legacy.checkpoint_dir

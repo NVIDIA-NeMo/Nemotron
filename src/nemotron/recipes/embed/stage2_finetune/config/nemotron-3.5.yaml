@@ -16,7 +16,8 @@ checkpoint_dir: ${artifact_root}/stage2_finetune/checkpoints
 num_epochs: 1
 global_batch_size: 8
 local_batch_size: 1
-learning_rate: 2.0e-6
+# For Nemotron 3.5 Embed 8B, override learning_rate=5e-7.
+learning_rate: 5.0e-6
 lr_warmup_steps: 100
 lr_decay_style: linear
 weight_decay: 0.01
