@@ -67,7 +67,7 @@ trt_max_batch: 64
 # TensorRT optimization profiles (sequence length)
 trt_min_seq_len: 3
 trt_opt_seq_len: 128
-trt_max_seq_len: 256
+trt_max_seq_len: 512
 
 # Base output directory
 output_dir: ${artifact_root}/stage4_export

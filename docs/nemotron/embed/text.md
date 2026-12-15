@@ -589,12 +589,57 @@ nemotron embed finetune -c nemotron-3 num_epochs=1 learning_rate=2e-5
 
 ### Sequence Length
 
-Mining, training, and evaluation use 512 tokens. The default NIM profile uses
-the selected image's runtime limit. Set `max_seq_len: 512` to enforce the same
-served limit; changing local training lengths alone does not expand it.
+Stage 0 now packs text into **512-token passages** for Llama Embed, Nemotron 3
+Embed and Llama Rerank. The previous default grouped five sentences. Use a
+fresh artifact root when changing policies. New boundaries change passage IDs,
+so regenerate or remap relevance labels and mine negatives for the new corpus.
 
-Longer sequences increase GPU memory use substantially; reduce batch sizes when
-necessary.
+The shared packer prefers whole paragraphs. When a paragraph fits alone but
+overflows the current chunk, it starts a new chunk if the current one is at
+least half full. Smaller chunks may take complete leading sentences. Oversized
+paragraphs split at sentence boundaries. Oversized sentences split at verified
+token offsets by default. Within a chunk, single line breaks are retained and
+paragraphs are joined with a blank line. Chunks never overlap or cross files.
+
+Use `-d` to see the selected settings. The recipe resolves `tokenizer=auto`
+using the Stage 0 `mining_model`. Llama uses `nvidia/llama-nemotron-embed-1b-v2`
+and Nemotron 3 uses `nvidia/Nemotron-3-Embed-1B-BF16`. Override `tokenizer`
+with a Hugging Face ID or local fast-tokenizer directory. For a custom miner,
+match Stage 0 `mining_model` to Stage 1 `base_model`. The separate SDG
+`embed_model` serves question deduplication.
+
+The budget includes special tokens and the formatted `passage: ` prefix.
+Stored text stays unprefixed. Use `reserved_tokens` only for extra overhead.
+To limit sentence count as well, specify `chunk_strategy=hierarchical` and
+`sentences_per_chunk` together. A sentence count alone preserves legacy grouping.
+
+To reproduce five-sentence Text QA, run
+
+```bash
+nemotron embed sdg -c nemotron-3 corpus_dir=./documents \
+  chunk_strategy=sentences sentences_per_chunk=5 \
+  max_tokens_per_chunk=null split_oversized_sentences=false
+```
+
+For **1,024-token passages**, use a new artifact root and coordinate each stage.
+
+| Stage | Override |
+| --- | --- |
+| SDG | `max_tokens_per_chunk=1024` |
+| Mining and embedding fine-tuning | `passage_max_length=1024 query_max_length=512` |
+| Embedding evaluation | `max_length=1024` |
+| Llama rerank fine-tuning and evaluation | Allow room for the query and template, for example `rerank_max_length=2048` and evaluation `max_length=2048` |
+
+Mining, training and evaluation warn if available preparation metadata suggests
+truncation or a different tokenizer source. They do not scan the corpus to
+check lengths. Older datasets without this metadata remain usable. Check
+`generation_result.json` for the effective settings and chunk statistics.
+
+Longer sequences can increase GPU memory use. Reduce batch sizes as needed.
+TensorRT export stays disabled by default. If enabled, set `trt_max_seq_len`
+to cover the largest formatted input and check the endpoint's `max_seq_len`
+and its handling of overlength inputs. The text embedding engine defaults to
+512 and the Llama reranking engine to 1,024.
 
 ## CLI Commands
 
@@ -720,7 +765,7 @@ export NVIDIA_API_KEY=your_key_here
 
 **Error: Poor Q&A quality scores**
 - **Solution**: Check document quality - ensure clean, well-formatted text
-- **Solution**: Adjust `sentences_per_chunk` in config (default: 5 sentences per chunk)
+- **Solution**: Adjust `max_tokens_per_chunk` (default 512) and review [sequence length](#sequence-length).
 
 ### Stage 1: Data Preparation Issues
 
@@ -951,7 +996,7 @@ ls -lh output/embed/stage2_finetune/checkpoints/
 | Epochs | 3 | **Default is tuned for the small example dataset; for real-world data, 1–2 epochs is usually sufficient.** 3 epochs risks overfitting on most datasets. Refer to [epoch guidance in the FAQ](#how-many-epochs-typically-improve-accuracy-before-overfitting-becomes-a-risk-is-there-a-rule-of-thumb). |
 | Learning rate | 1e-5 | Try double and half of the default value |
 | Learning rate warmup steps | 5 | Set to 5-10% of total steps of finetune to have better early training stability |
-| Sequence length | 512 | Set `query_max_length` / `passage_max_length` consistently across Stages 1–3 (up to your base model's maximum sequence length). Increase `sentences_per_chunk` in Stage 0 accordingly. Longer sequences require reducing batch size. Refer to [Sequence Length](#sequence-length). |
+| Sequence length | 512 | Set `query_max_length` / `passage_max_length` consistently across Stages 1–3 (up to your base model's maximum sequence length). Adjust `max_tokens_per_chunk` in Stage 0 accordingly. Longer sequences require reducing batch size. Refer to [Sequence Length](#sequence-length). |
 
 ### Evaluation
 - Always compare against base model
@@ -1015,7 +1060,9 @@ Yes. Generating multiple diverse queries per chunk teaches the model that many d
 
 Exact matching is ideal, but approximate alignment is usually sufficient. Keep training and production chunks similar in length and boundary style. For example, if production chunks contain about 500 tokens and use sentence-boundary splitting, train on chunks with a similar length and boundary style. The embedding model learns semantic similarity at the passage level, not memorized chunk boundaries.
 
-Large mismatches can reduce accuracy. For example, training on five-sentence chunks (the Stage 0 default, typically about 100–150 tokens) while deploying with 2,000-token chunks creates a distribution gap. To reduce the gap, either feed your real production chunks directly as positives or adjust `sentences_per_chunk` in Stage 0 and `passage_max_length` in Stages 1–3 to approximate your production chunk size. Set `passage_max_length` consistently across stages so tokenization truncation during training and evaluation matches inference-time behavior. In practice, aligning chunk length within about a factor of two of the production length is sufficient. Exact boundary matching adds little benefit.
+Match the production chunking strategy when preparing training data. Configure
+`max_tokens_per_chunk` in Stage 0 and align the corresponding consumer limits
+as described in [Sequence Length](#sequence-length).
 
 ### Hard-Negative Mining
 

@@ -56,7 +56,9 @@ documents/
 ```
 
 Each text file becomes a document with retrieval units of at most 1,024 tokens
-by default. Each image becomes a separate document. Matching filenames do not
+by default, including the inherited document prompt and special tokens.
+Packing prefers paragraph and sentence boundaries, including for text-only
+directories. Each image becomes a separate document. Matching filenames do not
 pair text with images or establish page relationships. Use a source JSONL file
 when you need those relationships or custom unit boundaries.
 

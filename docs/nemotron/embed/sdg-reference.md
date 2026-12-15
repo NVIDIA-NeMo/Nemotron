@@ -249,5 +249,5 @@ batching, resume, and model-role objects use named recipe settings. Do not place
 them inside `sdg_options`. Unknown or conflicting options fail validation.
 
 The recipe pins the producer and Data Designer in each stage project. Refer to
-the [pinned producer guide](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/data-designer-retrieval-sdg/v0.3.0/plugins/data-designer-retrieval-sdg/docs/multimodal.md)
+the [pinned producer guide](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/dfc874bbbee0e2c19813218c66751ab92b79dc93/plugins/data-designer-retrieval-sdg/docs/multimodal.md)
 for the complete generation workflow and producer configuration contract.

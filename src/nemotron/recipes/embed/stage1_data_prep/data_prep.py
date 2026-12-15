@@ -432,6 +432,8 @@ def run_data_prep(cfg: DataPrepConfig) -> Path:
     Returns:
         Path to final training data file.
     """
+    from nemotron.recipes._retrieval.chunking import preparation_for, record_preparation, warn_chunk_limits
+
     configured_sdg_input = cfg.sdg_input_path
     evaluation_dir = cfg.output_dir / "eval_beir"
     if configured_sdg_input and cfg.retrieval_view is not None:
@@ -485,11 +487,25 @@ def run_data_prep(cfg: DataPrepConfig) -> Path:
             raise RuntimeError("Retrieval SDG conversion did not produce a training file")
         train_file = conversion_result.train_file
 
+    metadata = preparation_for(train_file, manifest=configured_sdg_input)
+    api_model = cfg.mining_api_model if cfg.mining_backend == "vllm" else None
+    warn_chunk_limits(
+        metadata,
+        stage="Stage 1 mining",
+        tokenizer=api_model or cfg.base_model,
+        model_setting="mining_api_model" if api_model else "base_model",
+        setting="passage_max_length",
+        limit=cfg.passage_max_length,
+    )
     # Step 2: Mine hard negatives
     run_mining(cfg, train_file)
 
     # Step 3: Unroll
     final_file = run_unroll(cfg)
+    record_preparation(final_file, metadata)
+    if cfg.train_input_file is None:
+        # Portable views use their original Stage 0 manifest and remain read-only.
+        record_preparation(evaluation_dir, metadata)
 
     # Check eval set size (defaults for artifact metadata)
     eval_query_count = 0

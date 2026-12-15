@@ -16,6 +16,17 @@ For a first run, [check the prerequisites](#prerequisites),
 [install the CLI](#installation), and [prepare your corpus](#preparing-your-corpus).
 Then follow the [quick start](#quick-start).
 
+## Passage and pair limits
+
+Llama Rerank shares [text preparation](../embed/text.md#sequence-length)
+with Llama Embed. Stage 0 uses the mining embedder to budget 512 tokens per
+passage. Training and evaluation allow 1,024 tokens for the formatted pair.
+Two 512-token inputs plus the template can exceed that limit. For 1,024-token
+passages, raise mining `passage_max_length` and size both `rerank_max_length`
+and evaluation `max_length` for the full pair. TensorRT export stays off by
+default. When enabled, align `trt_max_seq_len` (default 1,024) and the serving
+endpoint with the combined limit.
+
 ## Overview
 
 The six-stage text pipeline fine-tunes NVIDIA's
@@ -492,7 +503,7 @@ lr_decay_style: cosine
 weight_decay: 0.01
 optimizer_backend: auto           # FusedAdam in the container, FlashAdamW locally without TE
 flash_adamw_master_weight_bits: 32 # Effective master-weight precision for FlashAdamW
-rerank_max_length: 512         # Max tokens for concatenated query+passage
+rerank_max_length: 1024         # Max tokens for concatenated query+passage
 prompt_template: "question:{query} \n \n passage:{passage}"
 train_n_passages: 5            # 1 positive + 4 hard negatives
 num_labels: 1
@@ -507,7 +518,7 @@ base_model: nvidia/llama-nemotron-rerank-1b-v2   # Base reranker for comparison
 retrieval_model: nvidia/llama-nemotron-embed-1b-v2  # First-stage retriever
 k_values: [1, 5, 10, 100]     # K values for nDCG@k, Recall@k
 top_k: 100                    # Number of first-stage candidates to re-rank
-max_length: 512                # Max sequence length
+max_length: 1024               # Max sequence length
 eval_base: true                # Evaluate base reranker
 eval_finetuned: true           # Evaluate fine-tuned reranker
 eval_nim: false                # Evaluate NIM endpoint
@@ -704,7 +715,7 @@ Higher scores indicate better re-ranking performance. The key metric to watch is
 | Model | nvidia/llama-nemotron-rerank-1b-v2 |
 | Parameters | ~1B |
 | Architecture | Cross-encoder (sequence classification) |
-| Max Sequence Length | 512 (concatenated query + passage) |
+| Max Sequence Length | 1,024 (formatted query and passage) |
 | Pooling | Average |
 | HuggingFace | [Model Card](https://huggingface.co/nvidia/llama-nemotron-rerank-1b-v2) |
 

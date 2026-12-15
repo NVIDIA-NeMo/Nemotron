@@ -23,6 +23,7 @@ TESTS = [
     "tests/recipes/embed/test_sdg_bundle_validation.py",
     "tests/recipes/embed/test_sdg_bundle_resolution.py",
     "tests/recipes/embed/test_sdg_directory_config.py",
+    "tests/recipes/embed/test_chunking.py",
     "tests/recipes/embed/test_sdg.py",
     "tests/recipes/embed/test_cli.py",
     "tests/recipes/embed/test_native_multimodal_mining.py",

@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nemotron.recipes.embed.stage0_sdg.chunking import CHUNK_FIELDS
+
 if TYPE_CHECKING:
     from data_designer_retrieval_sdg import GenerationPreviewResult, GenerationResult, GenerationRunConfig
 
@@ -88,6 +90,7 @@ def execute_multimodal(cfg: SDGConfig) -> Path:
 
     from data_designer_retrieval_sdg.multimodal import run_multimodal_sdg
 
+    from nemotron.recipes._retrieval.chunking import read_preparation
     from nemotron.recipes.embed.sdg_manifest import write_generation_manifest
 
     config = build_multimodal_config(cfg)
@@ -105,7 +108,13 @@ def execute_multimodal(cfg: SDGConfig) -> Path:
         if (target.parent / existing["portable_bundle_manifest"]).resolve() != bundle / "run_manifest.json":
             raise ValueError("Existing Stage 0 handoff points to a different run; use a new output directory")
     write_generation_manifest(
-        output_dir=cfg.output_dir, output_path=output, dataset_name=cfg.corpus_id, portable_bundle=bundle
+        output_dir=cfg.output_dir,
+        output_path=output,
+        dataset_name=cfg.corpus_id,
+        portable_bundle=bundle,
+        preparation=read_preparation(config.output_dir / "inputs/source_manifest.json")
+        if config.source_directory
+        else None,
     )
     print(f"Generic multimodal SDG completed: {target}")
     return output
@@ -131,7 +140,7 @@ def build_generation_config(cfg: SDGConfig, corpus_dir: Path) -> tuple[Generatio
         recursive=True,
         file_extensions=file_extensions,
         min_text_length=cfg.min_text_length,
-        sentences_per_chunk=cfg.sentences_per_chunk,
+        **cfg.model_dump(include=set(CHUNK_FIELDS)),
         num_sections=cfg.num_sections,
         num_files=cfg.num_files,
         multi_doc=cfg.multi_doc,

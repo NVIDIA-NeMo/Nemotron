@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import typer
+from omegaconf import OmegaConf
 
 from nemo_runspec import parse as parse_runspec
 from nemo_runspec.config import (
@@ -40,6 +41,7 @@ from nemo_runspec.execution import build_env_vars
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemo_runspec.recipe_typer import RecipeMeta
 from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_stage_config
+from nemotron.recipes.embed.stage0_sdg.chunking import describe_chunking
 from nemotron.recipes.embed.stage0_sdg.data_prep import SDGConfig
 
 # Use embed's script but rerank's config directory
@@ -159,6 +161,7 @@ def _execute_sdg(cfg: RecipeConfig, *, experiment=None):
     display_job_config(job_config, for_remote=for_remote)
 
     if cfg.dry_run:
+        typer.echo("Text preparation  " + describe_chunking(OmegaConf.to_container(train_config, resolve=True)))
         return
 
     if cfg.stage:

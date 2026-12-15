@@ -48,7 +48,7 @@ temperature: 1.0
 pooling: avg
 
 # Tokenization
-rerank_max_length: 512
+rerank_max_length: 1024
 prompt_template: "question:{query} \n \n passage:{passage}"
 
 # Checkpointing

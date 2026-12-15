@@ -141,7 +141,7 @@ class ExportConfig(RecipeSettings):
     trt_max_batch: int = Field(default=64, gt=0, description="Maximum batch size for TensorRT optimization.")
     trt_min_seq_len: int = Field(default=3, gt=0, description="Minimum sequence length for TensorRT optimization.")
     trt_opt_seq_len: int = Field(default=128, gt=0, description="Optimal sequence length for TensorRT optimization.")
-    trt_max_seq_len: int = Field(default=256, gt=0, description="Maximum sequence length for TensorRT optimization.")
+    trt_max_seq_len: int = Field(default=512, gt=0, description="Maximum sequence length for TensorRT optimization.")
 
     @model_validator(mode="after")
     def _check_trt_profile_order(self):

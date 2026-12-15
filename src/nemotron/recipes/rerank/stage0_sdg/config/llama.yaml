@@ -21,7 +21,11 @@ output_dir: ${oc.env:NEMO_RUN_DIR,.}/output/rerank/stage0_sdg
 
 # Document processing
 min_text_length: 50
-sentences_per_chunk: 5
+# Stage 0 resolves hierarchical packing at 512 tokens after applying overrides.
+# Set sentences_per_chunk alone to reproduce uncapped sentence grouping.
+mining_model: nvidia/llama-nemotron-embed-1b-v2
+tokenizer: auto
+passage_prefix: "passage: "
 num_sections: 1
 
 # Generation parameters

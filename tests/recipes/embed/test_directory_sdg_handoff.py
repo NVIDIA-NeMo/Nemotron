@@ -117,17 +117,28 @@ def _model_options(root: Path) -> dict:
     }
 
 
-def test_directory_export_handoff_views_resume_and_relocation(tmp_path, monkeypatch):
+@pytest.mark.parametrize("hierarchical", [False, True])
+def test_directory_export_handoff_views_resume_and_relocation(tmp_path, monkeypatch, hierarchical):
+    from transformers import PreTrainedTokenizerFast
+
     directory = tmp_path / "documents"
     directory.mkdir()
     (directory / "manual.txt").write_text("Valve A opens at 20 bar. Valve B opens at 30 bar.", encoding="utf-8")
     (directory / "figure.md").write_text("Valve C opens at 40 bar.", encoding="utf-8")
     Image.new("RGB", (24, 24), "white").save(directory / "figure.png")
     options = _model_options(tmp_path)
+    policy = {"path": directory, "sentences_per_chunk": 1, "max_tokens_per_chunk": None}
+    if hierarchical:
+        checkpoint = tmp_path / "local"
+        PreTrainedTokenizerFast(tokenizer_file=options["tokenizer_file"]).save_pretrained(checkpoint)
+        (checkpoint / "config_sentence_transformers.json").write_text(
+            json.dumps({"prompts": {"document": "passage: "}})
+        )
+        policy = {"path": directory, "max_tokens_per_chunk": 40, "tokenizer": str(checkpoint)}
     cfg = SDGConfig(
         corpus_id="directory-fixture",
         sdg_workflow="multimodal",
-        source_directory={"path": directory, "sentences_per_chunk": 1, "max_tokens_per_chunk": None},
+        source_directory=policy,
         export_train_ratio=1,
         output_dir=tmp_path / "stage0_sdg",
         sdg_options={"judge_summaries": False, "require_verbatim_quotes": True},
@@ -143,6 +154,12 @@ def test_directory_export_handoff_views_resume_and_relocation(tmp_path, monkeypa
     monkeypatch.setattr(ModelFacade, "acompletion", _complete_directory_request)
     output = run_sdg(cfg)
     handoff = cfg.output_dir / "generation_result.json"
+    if hierarchical:
+        metadata = json.loads(handoff.read_text())
+        assert metadata["source_preparation"]["passage_prefix"] == "passage: "
+        assert metadata["source_preparation"]["chunk_strategy"] == "hierarchical"
+        assert metadata["chunk_statistics"]["measured_chunks"] == 3
+        assert metadata["chunk_statistics"]["token_percentiles"]["p100"] <= 40
     bundle = output.parent
     assert len(output.read_text().splitlines()) == 4
     frozen_sources = cfg.output_dir / "multimodal/inputs/sources.jsonl"

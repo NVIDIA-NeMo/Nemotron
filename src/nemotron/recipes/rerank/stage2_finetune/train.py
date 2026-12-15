@@ -154,7 +154,7 @@ class FinetuneConfig(RecipeSettings):
 
     # Tokenization
     rerank_max_length: int = Field(
-        default=512,
+        default=1024,
         gt=0,
         description="Maximum sequence length for concatenated query+passage.",
     )
@@ -388,6 +388,16 @@ def run_finetune(cfg: FinetuneConfig) -> Path:
         Path to final checkpoint directory.
     """
     # Validate inputs
+    from nemotron.recipes._retrieval.chunking import preparation_for, warn_chunk_limits
+
+    warn_chunk_limits(
+        preparation_for(cfg.train_data_path),
+        stage="Stage 2 rerank training",
+        tokenizer=cfg.base_model,
+        setting="rerank_max_length",
+        limit=cfg.rerank_max_length,
+        pair=True,
+    )
     if not cfg.train_data_path.exists():
         print(f"Error: Training data not found: {cfg.train_data_path}", file=sys.stderr)
         prep_command = (
