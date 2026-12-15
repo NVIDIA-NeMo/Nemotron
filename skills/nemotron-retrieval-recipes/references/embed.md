@@ -226,7 +226,7 @@ The pipeline order is `sdg`, `prep`, `finetune`, `eval`, `export`, `deploy`; `em
 Nemotron 3 (`-c nemotron-3`):
 
 - Use `-c nemotron-3` explicitly. It replaces the former embedding `default`
-  selector; omitting `-c` also selects `nemotron-3`.
+  selector; omitting `-c` selects `nemotron-3.5`.
 - Uses `nvidia/Nemotron-3-Embed-1B-BF16` from Hugging Face.
 - Stage 0 uses Data Designer's built-in endpoint or the generic
   `NVIDIA_API_BASE_URL` override and

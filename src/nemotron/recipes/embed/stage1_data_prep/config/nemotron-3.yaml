@@ -1,4 +1,4 @@
-# Default model family: Nemotron 3 Embed.
+# Nemotron 3 Embed profile. Select with -c nemotron-3.
 # Stage 1: Data Preparation Configuration
 #
 # Prepares training data from SDG output:

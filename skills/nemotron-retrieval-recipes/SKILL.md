@@ -75,7 +75,7 @@ Gather only what the requested task needs:
    - Use `references/embed.md` for embedding, embed, bi-encoder, vector search, first-stage retrieval, low Recall@k, missing relevant documents, NIM embeddings, or `nemotron embed`.
    - Use `references/rerank.md` for rerank, reranker, cross-encoder, second-stage retrieval, acceptable recall but poor top-rank ordering, low nDCG with good Recall, or `nemotron rerank`.
    - Use both references when comparing families or planning work that spans both families.
-2. Choose the model profile within the selected family.
+2. Choose the model profile within the selected family. Both CLIs select `nemotron-3.5` when you omit `-c`.
    - For embed, use `-c nemotron-3` for Nemotron 3 Embed, `-c llama` for Llama Nemotron Embed, or `-c nemotron-3.5` for Nemotron 3.5 Embed with text, images, or paired documents.
    - For rerank, use `-c llama` for Llama Nemotron Rerank or `-c nemotron-3.5` for Nemotron 3.5 Rerank.
    - For Nemotron 3.5 reranking from raw documents, also load the embedding reference's multimodal workflow: embedding SDG and preparation produce the shared training inputs. With prepared inputs, start from the rerank reference's handoff.
@@ -132,7 +132,7 @@ Select only the guidance needed for the chosen profile and stage. All bundled
 references are linked here; the individual guides contain procedures and contracts.
 
 - [Embedding reference](references/embed.md): read for embedding tasks; choose its Nemotron 3.5 or text-profile section for stage contracts, commands, and recovery.
-- [Rerank reference](references/rerank.md): read for reranking tasks; choose its Nemotron 3.5 or default text-profile section for data handoffs and deployment.
+- [Rerank reference](references/rerank.md): read for reranking tasks; choose its Nemotron 3.5 or Llama text-profile section for data handoffs and deployment.
 - [Evaluation reference](references/evaluation.md): read when interpreting metrics, comparing checkpoints or endpoints, or assessing deployment readiness.
 - [Remote reference](references/remote.md): read when scheduling supported profiles, selecting GPUs, finding logs, or managing long-running jobs.
 - [Multimodal data reference](references/multimodal-data.md): read for Nemotron 3.5 source records, generator/judge settings, bundle handoffs, or missing artifacts. For full hash, content, and split validation, use its [export audit procedure](references/multimodal-data.md#audit-an-export); normal stage handoffs do not repeat that audit.

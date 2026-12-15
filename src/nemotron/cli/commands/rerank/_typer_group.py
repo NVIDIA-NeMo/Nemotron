@@ -74,9 +74,9 @@ def info() -> None:
     console.print("  - BEIR (reranking evaluation framework)")
     console.print()
     console.print("[bold]Model Profiles:[/bold]")
-    console.print("  - llama (default): nvidia/llama-nemotron-rerank-1b-v2 (text QA workflow)")
-    console.print("  - nemotron-3.5: nvidia/Nemotron-3.5-Rerank-8B-BF16 (text and images)")
-    console.print("  Nemotron 3.5 reuses embedding data, then runs finetune, eval, and deploy.")
+    console.print("  - llama: nvidia/llama-nemotron-rerank-1b-v2 (text QA workflow)")
+    console.print("  - nemotron-3.5 (default): nvidia/Nemotron-3.5-Rerank-8B-BF16 (text and images)")
+    console.print("  Nemotron 3.5 uses prepared embedding data. Run finetune and eval, then deploy separately.")
     console.print("  Guides: docs/nemotron/rerank/index.md")
 
 

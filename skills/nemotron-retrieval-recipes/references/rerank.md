@@ -23,7 +23,7 @@ checkout root when preparing to execute.
 
 - CLI group: `src/nemotron/cli/commands/rerank/_typer_group.py`
 - Pipeline command: `src/nemotron/cli/commands/rerank/run.py`
-- Stage configs: `src/nemotron/recipes/rerank/stage*/config/llama.yaml`
+- Stage configs: `src/nemotron/recipes/rerank/stage*/config/{llama,nemotron-3.5}.yaml`
 - Main outputs: `output/rerank/`
 
 ## When To Use Rerank
@@ -43,8 +43,8 @@ Carry that root through `finetune`, `eval`, and `deploy`. It defaults to
 and Stage 5 model paths. Input paths remain explicit. Per-stage
 `checkpoint_dir`, `finetuned_model_path`, `output_dir`, and `model_dir`
 overrides take priority.
-Run the stages explicitly; skip Stage 4 and deploy the consolidated model with
-vLLM. The default Llama ONNX/NIM path does not apply to this model.
+Omitting `-c` selects `nemotron-3.5`. The default `rerank run` starts at
+`finetune` and ends at `eval`. Skip export and deploy separately with vLLM.
 
 Preview the training handoff from the execution checkout. Replace the example run
 directories with the prepared embedding run and a separate reranker output:
@@ -134,7 +134,7 @@ uv run nemotron rerank finetune -c llama --batch my-cluster
 | 4 export | `rerank export` | Fine-tuned HF checkpoint | `output/rerank/stage4_export` | Default config exports ONNX only; set `export_to_trt=true` for TensorRT. |
 | 5 deploy | `rerank deploy` | ONNX/TensorRT model dir | NIM on `host_port` | Requires Docker/NGC setup and `NGC_API_KEY`. |
 
-The default text pipeline order is `sdg`, `prep`, `finetune`, `eval`, `export`, `deploy`; `rerank run` defaults to `--to eval`. The stage tables describe that text workflow; use the multimodal instructions above for `nemotron-3.5`.
+The Llama text pipeline order is `sdg`, `prep`, `finetune`, `eval`, `export`, `deploy`; `rerank run` defaults to `--to eval`. The stage tables describe that text workflow; use the multimodal instructions above for `nemotron-3.5`.
 
 
 ## Stage Contracts

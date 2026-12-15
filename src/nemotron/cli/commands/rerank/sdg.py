@@ -39,6 +39,7 @@ from nemo_runspec.env import parse_env
 from nemo_runspec.execution import build_env_vars
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemo_runspec.recipe_typer import RecipeMeta
+from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_stage_config
 from nemotron.recipes.embed.stage0_sdg.data_prep import SDGConfig
 
 # Use embed's script but rerank's config directory
@@ -129,7 +130,7 @@ META = RecipeMeta(
     script_path=SCRIPT_PATH,
     config_dir=str(RERANK_CONFIG_DIR),
     config_model=SDGConfig,
-    default_config="llama",
+    default_config=DEFAULT_PROFILE,
     input_artifacts={"corpus": "Document corpus directory"},
     output_artifacts={"data": "Synthetic Q&A pairs (JSON)"},
 )
@@ -137,7 +138,8 @@ META = RecipeMeta(
 
 def _execute_sdg(cfg: RecipeConfig, *, experiment=None):
     """Execute SDG with rerank output paths."""
-    train_config = parse_config(cfg.ctx, RERANK_CONFIG_DIR, "llama")
+    validate_stage_config(META, cfg.config)
+    train_config = parse_config(cfg.ctx, RERANK_CONFIG_DIR, META.default_config)
     env = parse_env(cfg.ctx)
 
     script_path = SCRIPT_PATH if cfg.mode == "local" else SCRIPT_REMOTE

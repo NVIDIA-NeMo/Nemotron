@@ -24,7 +24,8 @@ on your domain data and serves it through NIM. A reranker scores the candidate
 documents returned by a first-stage retriever. Measure retrieval quality before
 and after training to determine whether adaptation improves your task.
 
-The text stages use `llama` when you omit `-c`. Update older commands from
+Omitting `-c` selects `nemotron-3.5`. Use `-c llama` for every stage in this
+guide, including commands that previously omitted `-c`. Update older commands from
 `-c default` to `-c llama` and direct file references from `default.yaml` to `llama.yaml`.
 
 <a id="fine-tune-nemotron-35-rerank-8b-on-image-documents"></a>

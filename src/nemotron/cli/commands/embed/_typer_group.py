@@ -74,7 +74,7 @@ def info() -> None:
     console.print("  - BEIR (evaluation framework)")
     console.print()
     console.print("[bold]Model Profiles:[/bold]")
-    console.print("  - nemotron-3.5: nvidia/Nemotron-3.5-Embed-1B-BF16 (text and images; local stages 1-3)")
+    console.print("  - nemotron-3.5 (default): nvidia/Nemotron-3.5-Embed-1B-BF16 (text and images; local stages 1-3)")
     console.print("  - nemotron-3: nvidia/Nemotron-3-Embed-1B-BF16 (text)")
     console.print("  - llama: nvidia/llama-nemotron-embed-1b-v2 (export path)")
     console.print()

@@ -14,12 +14,13 @@ The two profiles use different data preparation and deployment paths:
 | Nemotron 3.5 Rerank 8B | `nemotron-3.5` | Text-only, image-only, or paired documents prepared by the embedding recipe | [Nemotron 3.5 workflow](multimodal.md) |
 | Llama Nemotron Rerank 1B v2 | `llama` | Text | [Fine-tune rerankers on text data](text.md) |
 
-For Nemotron 3.5, prepare data with the embedding workflow, then run reranker
-training, evaluation, and deployment explicitly. Use a separate reranker
-`artifact_root` and pass the prepared data paths. The consolidated checkpoint
-deploys through vLLM without Stage 4 export.
+Omitting `-c` selects `nemotron-3.5`. Prepare data with the embedding workflow,
+then preview training and evaluation with `nemotron rerank run -d`. Pass the
+prepared data paths and use a separate reranker `artifact_root`. Run
+`nemotron rerank deploy` separately to serve the checkpoint through vLLM.
+Nemotron 3.5 has no export stage.
 
-The default Llama workflow includes text generation, preparation, training,
+The Llama workflow (`-c llama`) includes text generation, preparation, training,
 evaluation, ONNX/TensorRT export, and NIM deployment.
 
 ## Plan and Verify a Run

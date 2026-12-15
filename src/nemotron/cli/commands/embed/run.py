@@ -24,8 +24,8 @@ from importlib import import_module
 import typer
 
 from nemo_runspec.cli_context import GlobalContext
-from nemo_runspec.config import find_config_file
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
+from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_stage_config
 
 # Stage order defines the DAG
 STAGE_ORDER = ["sdg", "prep", "finetune", "eval", "export", "deploy"]
@@ -171,21 +171,17 @@ def run(
     Per-stage overrides use stage prefix: sdg.num_pairs=20, finetune.num_epochs=5
     """
     options = parse_recipe_config(ctx)
+    options.ctx.config = options.config or DEFAULT_PROFILE
     stages = _resolve_stages(from_stage, to_stage)
     stage_overrides, global_overrides = _split_stage_overrides(options.dotlist)
 
     # Check the selected profile for every stage before previewing or launching.
     # A dry run must not accept a removed profile or a missing stage config.
     for stage in stages:
-        spec = import_module(STAGE_MODULES[stage]).SPEC
-        try:
-            find_config_file(options.config or spec.config.default, spec.config_dir)
-        except FileNotFoundError as exc:
-            raise typer.BadParameter(f"{stage}: {exc}", param_hint="-c/--config") from exc
+        validate_stage_config(import_module(STAGE_MODULES[stage]).META, options.config)
 
     print(f"Embed pipeline: {' → '.join(stages)}")
-    if options.config:
-        print(f"Config: {options.config}")
+    print(f"Config: {options.config}")
     print()
 
     if options.dry_run:

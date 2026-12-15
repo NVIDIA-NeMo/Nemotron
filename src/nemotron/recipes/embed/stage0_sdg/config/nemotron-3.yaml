@@ -1,4 +1,4 @@
-# Default model family: Nemotron 3 Embed.
+# Nemotron 3 Embed profile. Select with -c nemotron-3.
 # Stage 0: Synthetic Data Generation Configuration
 #
 # Generates synthetic Q&A pairs from a document corpus using the retrieval SDG plugin.

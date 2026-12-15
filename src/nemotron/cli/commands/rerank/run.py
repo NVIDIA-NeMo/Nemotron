@@ -19,11 +19,13 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
+from importlib import import_module
 
 import typer
 
 from nemo_runspec.cli_context import GlobalContext
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
+from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_stage_config
 
 # Stage order defines the DAG
 STAGE_ORDER = ["sdg", "prep", "finetune", "eval", "export", "deploy"]
@@ -36,7 +38,7 @@ STAGE_MODULES = {
     "finetune": "nemotron.cli.commands.rerank.finetune",
     "eval": "nemotron.cli.commands.rerank.eval",
     "export": "nemotron.cli.commands.rerank.export",
-    # deploy has no remote execution support
+    "deploy": "nemotron.cli.commands.rerank.deploy",
 }
 
 # Map stage names to their execution function names
@@ -185,8 +187,6 @@ def _run_pipeline_remote(
     """Run stages as tasks in a single nemo-run Experiment."""
     _validate_remote_pipeline(stages, base_options)
 
-    from importlib import import_module
-
     import nemo_run as run
 
     experiment_name = "rerank-" + "-".join(stages)
@@ -226,26 +226,33 @@ def _run_pipeline_remote(
 
 def run(
     ctx: typer.Context,
-    from_stage: str = typer.Option("sdg", "--from", help="Stage to start from"),
+    from_stage: str | None = typer.Option(
+        None, "--from", help="First stage (finetune for Nemotron 3.5, sdg for Llama)"
+    ),
     to_stage: str = typer.Option(DEFAULT_TO, "--to", help="Stage to stop at (inclusive)"),
 ) -> None:
     """Run the rerank pipeline end-to-end.
 
-    Executes stages sequentially from --from to --to (default: sdg through eval).
+    Runs through eval by default. Nemotron 3.5 starts at finetune with prepared data.
+    Use -c llama to start at sdg.
     Supports local, Docker, and Slurm execution via --run/--batch.
 
     Per-stage overrides use stage prefix: sdg.num_pairs=20, finetune.learning_rate=1e-5
     """
     options = parse_recipe_config(ctx)
+    options.ctx.config = options.config or DEFAULT_PROFILE
+    if from_stage is None:
+        from_stage = "finetune" if options.config == "nemotron-3.5" else "sdg"
     stages = _resolve_stages(from_stage, to_stage)
+    for stage in stages:
+        validate_stage_config(import_module(STAGE_MODULES[stage]).META, options.config)
     stage_overrides, global_overrides = _split_stage_overrides(options.dotlist)
 
     if options.mode != "local":
         _validate_remote_pipeline(stages, options)
 
     print(f"Rerank pipeline: {' -> '.join(stages)}")
-    if options.config:
-        print(f"Config: {options.config}")
+    print(f"Config: {options.config}")
     print()
 
     if options.dry_run:

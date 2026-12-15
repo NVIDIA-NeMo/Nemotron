@@ -39,7 +39,7 @@ Exports fine-tuned cross-encoder reranking models to ONNX format and
 optionally converts to TensorRT for optimized inference.
 
 Usage:
-    # With default config
+    # With the Llama config
     nemotron rerank export -c llama
 
     # Export to ONNX only

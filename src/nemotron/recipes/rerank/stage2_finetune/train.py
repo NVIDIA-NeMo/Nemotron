@@ -12,7 +12,7 @@
 #
 # [tool.runspec.config]
 # dir = "./config"
-# default = "llama"
+# default = "nemotron-3.5"
 #
 # [tool.runspec.resources]
 # nodes = 1
@@ -38,7 +38,7 @@ Fine-tunes a reranking model using cross-entropy classification loss
 with prepared training data from rerank Stage 1 prep.
 
 Usage:
-    # With default config
+    # With the Llama config
     nemotron rerank finetune -c llama
 
     # With custom config
@@ -65,7 +65,7 @@ from nemotron.recipes._retrieval.checkpoint import report_checkpoint_resources
 from nemotron.recipes.rerank._trust import validate_trust_remote_code
 
 STAGE_PATH = Path(__file__).parent
-DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "llama.yaml"
+DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.5.yaml"
 
 # Use NEMO_RUN_DIR for output when running via nemo-run
 _OUTPUT_BASE = Path(os.environ.get("NEMO_RUN_DIR", "."))

@@ -12,7 +12,7 @@
 #
 # [tool.runspec.config]
 # dir = "./config"
-# default = "llama"
+# default = "nemotron-3.5"
 #
 # [tool.runspec.resources]
 # nodes = 1
@@ -44,7 +44,7 @@ Supports evaluation of:
 - Nemotron 3.5 multimodal checkpoints and vLLM classifiers
 
 Usage:
-    # With default config
+    # With the Llama config
     nemotron rerank eval -c llama
 
     # With CLI overrides
@@ -71,7 +71,7 @@ from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, par
 from nemotron.recipes.rerank._trust import validate_trust_remote_code
 
 STAGE_PATH = Path(__file__).parent
-DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "llama.yaml"
+DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.5.yaml"
 
 # Use NEMO_RUN_DIR for output when running via nemo-run
 _OUTPUT_BASE = Path(os.environ.get("NEMO_RUN_DIR", "."))

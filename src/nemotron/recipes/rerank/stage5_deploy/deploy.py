@@ -11,7 +11,7 @@
 #
 # [tool.runspec.config]
 # dir = "./config"
-# default = "llama"
+# default = "nemotron-3.5"
 # ///
 
 # Copyright (c) 2025, NVIDIA CORPORATION.  All rights reserved.
@@ -30,7 +30,7 @@
 
 """Deploy a reranking service with NIM or vLLM.
 
-The default NIM backend mounts the Stage 4 ONNX/TensorRT export through
+The Llama NIM backend mounts the Stage 4 ONNX/TensorRT export through
 NIM_CUSTOM_MODEL. The Nemotron 3.5 profile serves the consolidated Stage 2
 checkpoint with vLLM, retaining its classifier head and query-document template.
 Set model_dir=null with that profile to serve the public base checkpoint.
@@ -53,7 +53,7 @@ from pydantic import BeforeValidator, ConfigDict, Field, model_validator
 from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, parse_config_and_overrides
 
 STAGE_PATH = Path(__file__).parent
-DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "llama.yaml"
+DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.5.yaml"
 
 _OUTPUT_BASE = Path(os.environ.get("NEMO_RUN_DIR", "."))
 _CONTAINER_LABEL_KEY = "nemotron.recipe"
