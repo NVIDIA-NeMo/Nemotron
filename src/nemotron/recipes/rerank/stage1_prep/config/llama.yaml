@@ -9,8 +9,8 @@
 # to the rerank output directory.
 #
 # Usage:
-#   nemotron rerank prep -c default
-#   nemotron rerank prep -c default sdg_input_path=/path/to/sdg
+#   nemotron rerank prep -c llama
+#   nemotron rerank prep -c llama sdg_input_path=/path/to/sdg
 
 # Execution environment configuration
 run:

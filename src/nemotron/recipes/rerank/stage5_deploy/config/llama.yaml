@@ -5,10 +5,10 @@
 # the mounted artifact and creates its runtime manifest during startup.
 #
 # Usage:
-#   nemotron rerank deploy -c default
-#   nemotron rerank deploy -c default detach=true
-#   nemotron rerank deploy -c default model_dir=/path/to/stage4_export/tensorrt
-#   nemotron rerank deploy -c default model_dir=null
+#   nemotron rerank deploy -c llama
+#   nemotron rerank deploy -c llama detach=true
+#   nemotron rerank deploy -c llama model_dir=/path/to/stage4_export/tensorrt
+#   nemotron rerank deploy -c llama model_dir=null
 #
 # Test the deployed service:
 #   curl -X POST http://localhost:8000/v1/ranking \

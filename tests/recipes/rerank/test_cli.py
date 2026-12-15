@@ -32,15 +32,17 @@ class TestRerankAppStructure:
 
 class TestRerankDryRun:
     @pytest.mark.parametrize("command", STAGE_COMMANDS)
-    def test_stage_dry_run_default_config(self, command, monkeypatch):
-        monkeypatch.setattr(sys, "argv", ["nemotron", "rerank", command, "-c", "default", "-d"])
-        result = runner.invoke(app, ["rerank", command, "-c", "default", "-d"])
+    @pytest.mark.parametrize("config_args", [[], ["-c", "llama"]], ids=["implicit", "llama"])
+    def test_stage_dry_run(self, command, config_args, monkeypatch):
+        args = ["rerank", command, *config_args, "-d"]
+        monkeypatch.setattr(sys, "argv", ["nemotron", *args])
+        result = runner.invoke(app, args)
         assert result.exit_code == 0, result.output
         assert f"rerank/{command}" in result.output
 
     def test_run_dry_run_accepts_local_deploy(self, monkeypatch):
-        monkeypatch.setattr(sys, "argv", ["nemotron", "rerank", "run", "-c", "default", "-d", "--to", "deploy"])
-        result = runner.invoke(app, ["rerank", "run", "-c", "default", "-d", "--to", "deploy"])
+        monkeypatch.setattr(sys, "argv", ["nemotron", "rerank", "run", "-c", "llama", "-d", "--to", "deploy"])
+        result = runner.invoke(app, ["rerank", "run", "-c", "llama", "-d", "--to", "deploy"])
         assert result.exit_code == 0, result.output
         assert "sdg -> prep -> finetune -> eval -> export -> deploy" in result.output
 

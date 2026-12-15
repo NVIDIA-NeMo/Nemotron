@@ -4,12 +4,12 @@
 <a id="fine-tune-text-rerankers"></a>
 
 Fine-tune a reranker on your domain's text data. The command examples in this
-guide use the `default` Llama Nemotron profile. For all supplied profiles,
+guide use the Llama Nemotron profile (`-c llama`). For all supplied profiles,
 refer to [Nemotron Reranking Fine-Tuning](index.md).
 
 | Model | Profile | Recipe Scope |
 | --- | --- | --- |
-| Llama Nemotron Rerank 1B v2 | `default` | Text data generation, preparation, training, evaluation, export, and NIM deployment |
+| Llama Nemotron Rerank 1B v2 | `llama` | Text data generation, preparation, training, evaluation, export, and NIM deployment |
 | Nemotron 3.5 Rerank 8B BF16 | `nemotron-3.5` | [Training, evaluation, and vLLM deployment for text, images, or paired documents](multimodal.md) |
 
 For a first run, [check the prerequisites](#prerequisites),
@@ -24,7 +24,8 @@ on your domain data and serves it through NIM. A reranker scores the candidate
 documents returned by a first-stage retriever. Measure retrieval quality before
 and after training to determine whether adaptation improves your task.
 
-The pipeline diagram and text-stage instructions below apply to `default`.
+The text stages use `llama` when you omit `-c`. Update older commands from
+`-c default` to `-c llama` and direct file references from `default.yaml` to `llama.yaml`.
 
 <a id="fine-tune-nemotron-35-rerank-8b-on-image-documents"></a>
 <a id="fine-tune-nemotron-3-5-rerank-8b-on-image-documents"></a>
@@ -255,34 +256,34 @@ export NVIDIA_API_KEY=nvapi-your_key_here
 export NGC_API_KEY=ngc-your_key_here
 
 # Stage 0: Generate synthetic Q&A pairs from your documents
-nemotron rerank sdg -c default corpus_dir=/path/to/your/docs
+nemotron rerank sdg -c llama corpus_dir=/path/to/your/docs
 
 # Stage 1: Prepare training data (convert, mine hard negatives, unroll)
-nemotron rerank prep -c default
+nemotron rerank prep -c llama
 
 # Stage 2: Fine-tune the cross-encoder reranking model
-nemotron rerank finetune -c default
+nemotron rerank finetune -c llama
 
 # Stage 3: Evaluate base vs fine-tuned reranker
-nemotron rerank eval -c default
+nemotron rerank eval -c llama
 
 # Stage 4: Export to ONNX/TensorRT for NIM deployment
-nemotron rerank export -c default
+nemotron rerank export -c llama
 
 # Optional Stage 5: Deploy NeMo Retriever Reranking NIM with the Stage 4 ONNX export.
 # Deploy mounts ./output/rerank/stage4_export/onnx by default; set model_dir to
 # the tensorrt directory if you exported a TensorRT engine.
-nemotron rerank deploy -c default detach=true
+nemotron rerank deploy -c llama detach=true
 
 # Optional: Verify NIM accuracy matches checkpoint
-nemotron rerank eval -c default eval_nim=true eval_base=false
+nemotron rerank eval -c llama eval_nim=true eval_base=false
 ```
 
 ### Preview Commands (Dry Run)
 
 ```bash
 # See what would be executed without running
-nemotron rerank finetune -c default --dry-run
+nemotron rerank finetune -c llama --dry-run
 ```
 
 ## Pipeline Flexibility
@@ -315,11 +316,11 @@ ds.to_json('./output/rerank/stage0_sdg/nv_docs_sdg.jsonl')
 "
 
 # Start from Stage 1 (data preparation) using the downloaded data
-nemotron rerank prep -c default sdg_input_path=./output/rerank/stage0_sdg/nv_docs_sdg.jsonl
+nemotron rerank prep -c llama sdg_input_path=./output/rerank/stage0_sdg/nv_docs_sdg.jsonl
 
 # Continue with the rest of the pipeline
-nemotron rerank finetune -c default
-nemotron rerank eval -c default
+nemotron rerank finetune -c llama
+nemotron rerank eval -c llama
 ```
 
 After each successful non-preview run, Stage 0 writes `generation_result.json`
@@ -338,8 +339,8 @@ The rerank recipe supports multiple execution modes for flexibility between loca
 Run directly on your local machine with GPU:
 
 ```bash
-nemotron rerank finetune -c default
-nemotron rerank eval -c default
+nemotron rerank finetune -c llama
+nemotron rerank eval -c llama
 ```
 
 ### Docker Execution
@@ -348,12 +349,12 @@ Run inside a Docker container with GPU passthrough using `--run local-docker`:
 
 ```bash
 # Runs the command inside a Docker container with GPU access
-nemotron rerank finetune -c default --run local-docker
+nemotron rerank finetune -c llama --run local-docker
 
 # Stage commands through export can run in Docker; deploy is a local-only Docker wrapper.
-nemotron rerank sdg -c default --run local-docker
-nemotron rerank prep -c default --run local-docker
-nemotron rerank eval -c default --run local-docker
+nemotron rerank sdg -c llama --run local-docker
+nemotron rerank prep -c llama --run local-docker
+nemotron rerank eval -c llama --run local-docker
 ```
 
 > **Note**: Requires `local-docker` profile in `env.toml` (see [Execution Profiles](#execution-profiles) below)
@@ -364,20 +365,20 @@ Submit jobs to a Slurm cluster for production workloads:
 
 ```bash
 # Attached execution (waits for completion, streams logs via SSH)
-nemotron rerank finetune -c default --run my-cluster
+nemotron rerank finetune -c llama --run my-cluster
 
 # Detached execution (submits job and exits immediately)
-nemotron rerank finetune -c default --batch my-cluster
+nemotron rerank finetune -c llama --batch my-cluster
 
 # Run the SDG through eval pipeline as one sequential cluster experiment
 # Requires remote_job_dir in the execution profile so stages share outputs
-nemotron rerank run -c default --batch my-cluster --from sdg --to eval
+nemotron rerank run -c llama --batch my-cluster --from sdg --to eval
 
 # Or submit stages individually
-nemotron rerank sdg -c default --batch my-cluster
-nemotron rerank prep -c default --batch my-cluster
-nemotron rerank finetune -c default --batch my-cluster
-nemotron rerank eval -c default --batch my-cluster
+nemotron rerank sdg -c llama --batch my-cluster
+nemotron rerank prep -c llama --batch my-cluster
+nemotron rerank finetune -c llama --batch my-cluster
+nemotron rerank eval -c llama --batch my-cluster
 ```
 
 ### Execution Profiles
@@ -424,13 +425,13 @@ Override execution settings on the command line:
 
 ```bash
 # Use more GPUs
-nemotron rerank finetune -c default --run my-cluster run.env.gpus_per_node=4
+nemotron rerank finetune -c llama --run my-cluster run.env.gpus_per_node=4
 
 # Use different partition
-nemotron rerank finetune -c default --batch my-cluster run.env.partition=batch
+nemotron rerank finetune -c llama --batch my-cluster run.env.partition=batch
 
 # Override time limit
-nemotron rerank finetune -c default --batch my-cluster run.env.time=08:00:00
+nemotron rerank finetune -c llama --batch my-cluster run.env.time=08:00:00
 ```
 
 ### Remote Job Inspection
@@ -438,8 +439,8 @@ nemotron rerank finetune -c default --batch my-cluster run.env.time=08:00:00
 Use dry runs to inspect commands and generated job configuration before submitting cluster work:
 
 ```bash
-nemotron rerank finetune -c default --run my-cluster --dry-run
-nemotron rerank eval -c default --batch my-cluster --dry-run
+nemotron rerank finetune -c llama --run my-cluster --dry-run
+nemotron rerank eval -c llama --batch my-cluster --dry-run
 ```
 
 Rerank cluster execution requires a profile with `remote_job_dir` or `env_vars.NEMO_RUN_DIR` for multi-stage `rerank run` pipelines so stage outputs share the same run directory. Local Docker execution does not require `remote_job_dir`; it uses the Docker work directory and declared mounts. `deploy` is local-only, and `--stage` is rejected for rerank commands until staged-file execution is implemented.
@@ -450,7 +451,7 @@ Each stage has a `config/` directory with YAML configuration files.
 
 | File | Purpose |
 |------|---------|
-| `default.yaml` | Production-ready configuration |
+| `llama.yaml` | Production-ready configuration |
 
 ### Key Configuration Options
 
@@ -497,7 +498,7 @@ num_labels: 1
 temperature: 1.0
 ```
 
-> **Warning — Overfitting risk**: The default `num_epochs: 3` is set for the small example dataset shipped with this recipe, where fewer epochs may not produce a visible training signal. For most real-world datasets, **1–2 epochs is sufficient** and 3 epochs carries a high risk of overfitting. Lower this value when working with your own data (e.g., `nemotron rerank finetune -c default num_epochs=1`).
+> **Warning — Overfitting risk**: The default `num_epochs: 3` is set for the small example dataset shipped with this recipe, where fewer epochs may not produce a visible training signal. For most real-world datasets, **1–2 epochs is sufficient** and 3 epochs carries a high risk of overfitting. Lower this value when working with your own data (e.g., `nemotron rerank finetune -c llama num_epochs=1`).
 
 **Stage 3: Eval**
 ```yaml
@@ -539,16 +540,16 @@ Override config values on the command line:
 
 ```bash
 # Override training epochs
-nemotron rerank finetune -c default num_epochs=5
+nemotron rerank finetune -c llama num_epochs=5
 
 # Override learning rate
-nemotron rerank finetune -c default learning_rate=1e-5
+nemotron rerank finetune -c llama learning_rate=1e-5
 
 # Override multiple values
-nemotron rerank finetune -c default num_epochs=2 learning_rate=1e-5
+nemotron rerank finetune -c llama num_epochs=2 learning_rate=1e-5
 
 # Force specific attention implementation
-nemotron rerank finetune -c default attn_implementation=flash_attention_2
+nemotron rerank finetune -c llama attn_implementation=flash_attention_2
 ```
 
 ## CLI Commands
@@ -564,53 +565,53 @@ nemotron rerank info
 
 ```bash
 # Generate synthetic Q&A pairs from documents
-nemotron rerank sdg -c default corpus_dir=/path/to/docs
+nemotron rerank sdg -c llama corpus_dir=/path/to/docs
 
 # Prepare training data (convert, mine, unroll)
-nemotron rerank prep -c default sdg_input_path=/path/to/generated.jsonl
+nemotron rerank prep -c llama sdg_input_path=/path/to/generated.jsonl
 ```
 
 ### Training
 
 ```bash
 # Fine-tune the cross-encoder reranking model
-nemotron rerank finetune -c default train_data_path=/path/to/data
+nemotron rerank finetune -c llama train_data_path=/path/to/data
 ```
 
 ### Evaluation
 
 ```bash
 # Evaluate base and fine-tuned rerankers
-nemotron rerank eval -c default finetuned_model_path=/path/to/checkpoint
+nemotron rerank eval -c llama finetuned_model_path=/path/to/checkpoint
 ```
 
 ### Export
 
 ```bash
 # Export model to ONNX
-nemotron rerank export -c default model_path=/path/to/checkpoint
+nemotron rerank export -c llama model_path=/path/to/checkpoint
 
 # Export to ONNX only (skip TensorRT)
-nemotron rerank export -c default export_to_trt=false
+nemotron rerank export -c llama export_to_trt=false
 
 # Export with FP8 quantization
-nemotron rerank export -c default quant_cfg=fp8
+nemotron rerank export -c llama quant_cfg=fp8
 ```
 
 ### Deploy
 
 ```bash
 # Deploy the Stage 4 ONNX export in background (detached mode)
-nemotron rerank deploy -c default detach=true
+nemotron rerank deploy -c llama detach=true
 
 # Deploy a TensorRT export instead
-nemotron rerank deploy -c default model_dir=./output/rerank/stage4_export/tensorrt
+nemotron rerank deploy -c llama model_dir=./output/rerank/stage4_export/tensorrt
 
 # Serve the image default model instead of a fine-tuned export
-nemotron rerank deploy -c default model_dir=null
+nemotron rerank deploy -c llama model_dir=null
 
 # Replace a recipe-owned container with the same name
-nemotron rerank deploy -c default detach=true replace_existing=true
+nemotron rerank deploy -c llama detach=true replace_existing=true
 
 # Stop the NIM container
 docker stop nemotron-rerank-nim
@@ -620,7 +621,7 @@ docker stop nemotron-rerank-nim
 
 ```bash
 # Evaluate NIM endpoint against fine-tuned checkpoint
-nemotron rerank eval -c default eval_nim=true eval_base=false
+nemotron rerank eval -c llama eval_nim=true eval_base=false
 
 # The output will show if NIM metrics match the checkpoint
 # ok       indicates metrics match within tolerance (0.03 for @1, 0.01 for @5+)

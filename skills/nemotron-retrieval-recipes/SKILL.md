@@ -77,7 +77,7 @@ Gather only what the requested task needs:
    - Use both references when comparing families or planning work that spans both families.
 2. Choose the model profile within the selected family.
    - For embed, use `-c nemotron-3` for Nemotron 3 Embed, `-c llama` for Llama Nemotron Embed, or `-c nemotron-3.5` for Nemotron 3.5 Embed with text, images, or paired documents.
-   - For rerank, use `-c default` for Llama Nemotron Rerank or `-c nemotron-3.5` for Nemotron 3.5 Rerank.
+   - For rerank, use `-c llama` for Llama Nemotron Rerank or `-c nemotron-3.5` for Nemotron 3.5 Rerank.
    - For Nemotron 3.5 reranking from raw documents, also load the embedding reference's multimodal workflow: embedding SDG and preparation produce the shared training inputs. With prepared inputs, start from the rerank reference's handoff.
    - When the CLI is available, run `nemotron <family> info` if model identity is unclear. Read the selected profile's section in the family reference before composing commands.
    - Carry the selected profile and `artifact_root` through every stage; never combine artifacts from different profiles.
@@ -144,7 +144,7 @@ User asks: "Recall is decent, but nDCG is poor and the right passage is around r
 Load `references/rerank.md` and `references/evaluation.md`, explain that acceptable recall with poor top-rank ordering points to reranker tuning, then offer a cheap preview before training.
 
 ```bash
-uv run nemotron rerank run -c default -d --from prep --to eval
+uv run nemotron rerank run -c llama -d --from prep --to eval
 ```
 
 ## Limitations

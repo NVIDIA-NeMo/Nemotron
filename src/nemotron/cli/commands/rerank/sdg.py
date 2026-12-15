@@ -129,7 +129,7 @@ META = RecipeMeta(
     script_path=SCRIPT_PATH,
     config_dir=str(RERANK_CONFIG_DIR),
     config_model=SDGConfig,
-    default_config="default",
+    default_config="llama",
     input_artifacts={"corpus": "Document corpus directory"},
     output_artifacts={"data": "Synthetic Q&A pairs (JSON)"},
 )
@@ -137,7 +137,7 @@ META = RecipeMeta(
 
 def _execute_sdg(cfg: RecipeConfig, *, experiment=None):
     """Execute SDG with rerank output paths."""
-    train_config = parse_config(cfg.ctx, RERANK_CONFIG_DIR, "default")
+    train_config = parse_config(cfg.ctx, RERANK_CONFIG_DIR, "llama")
     env = parse_env(cfg.ctx)
 
     script_path = SCRIPT_PATH if cfg.mode == "local" else SCRIPT_REMOTE

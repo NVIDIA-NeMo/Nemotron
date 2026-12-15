@@ -11,7 +11,7 @@
 #
 # [tool.runspec.config]
 # dir = "./config"
-# default = "default"
+# default = "llama"
 # ///
 
 # Copyright (c) 2025, NVIDIA CORPORATION.  All rights reserved.
@@ -53,7 +53,7 @@ from pydantic import BeforeValidator, ConfigDict, Field, model_validator
 from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, parse_config_and_overrides
 
 STAGE_PATH = Path(__file__).parent
-DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "default.yaml"
+DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "llama.yaml"
 
 _OUTPUT_BASE = Path(os.environ.get("NEMO_RUN_DIR", "."))
 _CONTAINER_LABEL_KEY = "nemotron.recipe"

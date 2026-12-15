@@ -12,7 +12,7 @@
 #
 # [tool.runspec.config]
 # dir = "./config"
-# default = "default"
+# default = "llama"
 #
 # [tool.runspec.resources]
 # nodes = 1
@@ -39,13 +39,13 @@ with prepared training data from rerank Stage 1 prep.
 
 Usage:
     # With default config
-    nemotron rerank finetune -c default
+    nemotron rerank finetune -c llama
 
     # With custom config
     nemotron rerank finetune -c /path/to/config.yaml
 
     # With CLI overrides
-    nemotron rerank finetune -c default base_model=nvidia/llama-nemotron-rerank-1b-v2
+    nemotron rerank finetune -c llama base_model=nvidia/llama-nemotron-rerank-1b-v2
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ from nemotron.recipes._retrieval.checkpoint import report_checkpoint_resources
 from nemotron.recipes.rerank._trust import validate_trust_remote_code
 
 STAGE_PATH = Path(__file__).parent
-DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "default.yaml"
+DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "llama.yaml"
 
 # Use NEMO_RUN_DIR for output when running via nemo-run
 _OUTPUT_BASE = Path(os.environ.get("NEMO_RUN_DIR", "."))

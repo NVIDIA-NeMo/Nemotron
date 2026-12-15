@@ -4,8 +4,8 @@
 # Uses the same SDG pipeline as the embed recipe but outputs to rerank directory.
 #
 # Usage:
-#   nemotron rerank sdg -c default
-#   nemotron rerank sdg -c default corpus_dir=/path/to/docs
+#   nemotron rerank sdg -c llama
+#   nemotron rerank sdg -c llama corpus_dir=/path/to/docs
 
 # Execution environment configuration
 run:

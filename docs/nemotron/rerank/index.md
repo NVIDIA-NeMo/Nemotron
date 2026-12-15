@@ -12,7 +12,7 @@ The two profiles use different data preparation and deployment paths:
 | Model | Profile | Input | Start Here |
 | --- | --- | --- | --- |
 | Nemotron 3.5 Rerank 8B | `nemotron-3.5` | Text-only, image-only, or paired documents prepared by the embedding recipe | [Nemotron 3.5 workflow](multimodal.md) |
-| Llama Nemotron Rerank 1B v2 | `default` | Text | [Fine-tune rerankers on text data](text.md) |
+| Llama Nemotron Rerank 1B v2 | `llama` | Text | [Fine-tune rerankers on text data](text.md) |
 
 For Nemotron 3.5, prepare data with the embedding workflow, then run reranker
 training, evaluation, and deployment explicitly. Use a separate reranker

@@ -12,7 +12,7 @@
 #
 # [tool.runspec.config]
 # dir = "./config"
-# default = "default"
+# default = "llama"
 #
 # [tool.runspec.resources]
 # nodes = 1
@@ -40,13 +40,13 @@ optionally converts to TensorRT for optimized inference.
 
 Usage:
     # With default config
-    nemotron rerank export -c default
+    nemotron rerank export -c llama
 
     # Export to ONNX only
-    nemotron rerank export -c default export_to_trt=false
+    nemotron rerank export -c llama export_to_trt=false
 
     # With custom model path
-    nemotron rerank export -c default model_path=/path/to/model
+    nemotron rerank export -c llama model_path=/path/to/model
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ from pydantic import ConfigDict, Field, model_validator
 from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, parse_config_and_overrides
 
 STAGE_PATH = Path(__file__).parent
-DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "default.yaml"
+DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "llama.yaml"
 
 # Use NEMO_RUN_DIR for output when running via nemo-run
 _OUTPUT_BASE = Path(os.environ.get("NEMO_RUN_DIR", "."))

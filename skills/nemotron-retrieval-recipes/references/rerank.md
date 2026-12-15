@@ -23,7 +23,7 @@ checkout root when preparing to execute.
 
 - CLI group: `src/nemotron/cli/commands/rerank/_typer_group.py`
 - Pipeline command: `src/nemotron/cli/commands/rerank/run.py`
-- Stage configs: `src/nemotron/recipes/rerank/stage*/config/default.yaml`
+- Stage configs: `src/nemotron/recipes/rerank/stage*/config/llama.yaml`
 - Main outputs: `output/rerank/`
 
 ## When To Use Rerank
@@ -94,7 +94,7 @@ Optional background is available in the
 
 ## Default Text-Profile Commands
 
-The remaining sections describe the `default` Llama reranker profile. Read them
+The remaining sections describe the Llama reranker profile (`-c llama`). Read them
 for text-profile tasks or comparisons with the Nemotron 3.5 workflow.
 
 Use `uv run` when `nemotron` is not already available.
@@ -102,25 +102,25 @@ Use `uv run` when `nemotron` is not already available.
 ```bash
 uv run nemotron rerank info
 uv run nemotron rerank --help
-uv run nemotron rerank run -c default -d --from prep --to eval
+uv run nemotron rerank run -c llama -d --from prep --to eval
 ```
 
 Stage commands:
 
 ```bash
-uv run nemotron rerank sdg -c default corpus_dir=/path/to/docs
-uv run nemotron rerank prep -c default
-uv run nemotron rerank finetune -c default
-uv run nemotron rerank eval -c default
-uv run nemotron rerank export -c default
-uv run nemotron rerank deploy -c default
+uv run nemotron rerank sdg -c llama corpus_dir=/path/to/docs
+uv run nemotron rerank prep -c llama
+uv run nemotron rerank finetune -c llama
+uv run nemotron rerank eval -c llama
+uv run nemotron rerank export -c llama
+uv run nemotron rerank deploy -c llama
 ```
 
 Remote execution uses root `env.toml` profiles:
 
 ```bash
-uv run nemotron rerank finetune -c default --run my-cluster
-uv run nemotron rerank finetune -c default --batch my-cluster
+uv run nemotron rerank finetune -c llama --run my-cluster
+uv run nemotron rerank finetune -c llama --batch my-cluster
 ```
 
 ## Stage Map
@@ -141,12 +141,12 @@ The default text pipeline order is `sdg`, `prep`, `finetune`, `eval`, `export`, 
 
 | Stage | Required Inputs | Creates | Cheapest Check | Expensive Resource | Common Overrides |
 | --- | --- | --- | --- | --- | --- |
-| 0 SDG | Text corpus or HF URI, `NVIDIA_API_KEY` | `output/rerank/stage0_sdg` | `uv run nemotron rerank run -c default -d --from sdg --to prep` | Provider API calls | `corpus_dir`, `num_pairs`, `sentences_per_chunk`, `file_extensions`, `preview=true` |
-| 1 prep | Stage 0 output or `sdg_input_path` | `output/rerank/stage1_prep`, `eval_beir/` | `uv run nemotron rerank prep -c default -d` | Hard-negative mining on larger sets | `sdg_input_path`, `quality_threshold`, `hard_negatives_to_mine`, `mining_batch_size` |
-| 2 finetune | `train_mined.automodel_unrolled.json` | `output/rerank/stage2_finetune/checkpoints` | `uv run nemotron rerank finetune -c default -d` | GPU training | `num_epochs`, `learning_rate`, `global_batch_size`, `local_batch_size`, `train_n_passages`, `prompt_template` |
-| 3 eval | Fixed `eval_beir/`, checkpoint, first-stage retriever | `output/rerank/stage3_eval/eval_results.json` | `uv run nemotron rerank eval -c default -d` | Retrieval plus rerank inference | `finetuned_model_path`, `eval_data_path`, `retrieval_model`, `top_k`, `k_values`, `eval_nim` |
-| 4 export | Fine-tuned checkpoint | `output/rerank/stage4_export/onnx` or `tensorrt` | `uv run nemotron rerank export -c default -d` | Export container/GPU for TensorRT | `model_path`, `export_to_trt`, `attn_implementation`, TensorRT profile settings |
-| 5 deploy | ONNX/TensorRT model dir, Docker, NGC access | Rerank NIM on `host_port` | `uv run nemotron rerank deploy -c default -d` | Docker, GPU, NGC image pull | `model_dir`, `use_onnx`, `host_port`, container/image fields |
+| 0 SDG | Text corpus or HF URI, `NVIDIA_API_KEY` | `output/rerank/stage0_sdg` | `uv run nemotron rerank run -c llama -d --from sdg --to prep` | Provider API calls | `corpus_dir`, `num_pairs`, `sentences_per_chunk`, `file_extensions`, `preview=true` |
+| 1 prep | Stage 0 output or `sdg_input_path` | `output/rerank/stage1_prep`, `eval_beir/` | `uv run nemotron rerank prep -c llama -d` | Hard-negative mining on larger sets | `sdg_input_path`, `quality_threshold`, `hard_negatives_to_mine`, `mining_batch_size` |
+| 2 finetune | `train_mined.automodel_unrolled.json` | `output/rerank/stage2_finetune/checkpoints` | `uv run nemotron rerank finetune -c llama -d` | GPU training | `num_epochs`, `learning_rate`, `global_batch_size`, `local_batch_size`, `train_n_passages`, `prompt_template` |
+| 3 eval | Fixed `eval_beir/`, checkpoint, first-stage retriever | `output/rerank/stage3_eval/eval_results.json` | `uv run nemotron rerank eval -c llama -d` | Retrieval plus rerank inference | `finetuned_model_path`, `eval_data_path`, `retrieval_model`, `top_k`, `k_values`, `eval_nim` |
+| 4 export | Fine-tuned checkpoint | `output/rerank/stage4_export/onnx` or `tensorrt` | `uv run nemotron rerank export -c llama -d` | Export container/GPU for TensorRT | `model_path`, `export_to_trt`, `attn_implementation`, TensorRT profile settings |
+| 5 deploy | ONNX/TensorRT model dir, Docker, NGC access | Rerank NIM on `host_port` | `uv run nemotron rerank deploy -c llama -d` | Docker, GPU, NGC image pull | `model_dir`, `use_onnx`, `host_port`, container/image fields |
 
 ## Important Defaults
 
@@ -186,7 +186,7 @@ Stage 3:
 - Candidate depth: `top_k=100`
 - Metrics: `k_values=[1,5,10,100]`
 - Modes: `eval_base=true`, `eval_finetuned=true`, `eval_nim=false`
-- NIM verification: `uv run nemotron rerank eval -c default eval_nim=true eval_base=false`
+- NIM verification: `uv run nemotron rerank eval -c llama eval_nim=true eval_base=false`
 
 Stage 4:
 
@@ -232,6 +232,6 @@ Run these only in a prepared source checkout; they are not prerequisites for pla
 
 ```bash
 uv run nemotron rerank --help
-uv run nemotron rerank finetune -c default -d
+uv run nemotron rerank finetune -c llama -d
 uv run pytest src/nemotron/recipes/rerank/stage2_finetune/tests tests/nemo_runspec/test_execution_uv_spec.py -q
 ```
