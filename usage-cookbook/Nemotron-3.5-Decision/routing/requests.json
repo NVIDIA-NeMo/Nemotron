@@ -1,0 +1,17 @@
+[
+  "Hey! How's it going?",
+  "What's the capital of Australia?",
+  "Translate \"Where is the train station?\" into Spanish.",
+  "Make this sound friendlier: \"Your request has been denied due to missing documents.\"",
+  "Write a 300-word product announcement for a new noise-cancelling headset aimed at people who work from home.",
+  "Summarize the main differences between TCP and UDP for a junior developer.",
+  "Draft a polite email to a customer explaining that their order will ship two weeks late.",
+  "Add type hints and a docstring to this function:\n\ndef merge(a, b):\n    out = dict(a)\n    out.update(b)\n    return out",
+  "Convert this SQL to pandas: SELECT city, AVG(price) FROM listings WHERE beds >= 2 GROUP BY city;",
+  "Find all real x such that sqrt(x + 3) + sqrt(x - 2) = 5.",
+  "This function should return the median but is wrong for even-length lists. Fix it:\n\ndef median(xs):\n    xs = sorted(xs)\n    return xs[len(xs) // 2]",
+  "My Python script uses multiprocessing and hangs at pool.join() on macOS but not on Linux. What could cause this, and how do I find out?",
+  "Plan how to move a 2 TB PostgreSQL 12 database to PostgreSQL 16 with less than five minutes of downtime.",
+  "Three boxes are labeled apples, oranges and mixed, and every label is wrong. You may take one fruit from one box. How do you fix all the labels?",
+  "A train leaves at 9:40 and arrives at 13:15. It stopped twice, for 12 minutes each time. How long was it moving?"
+]

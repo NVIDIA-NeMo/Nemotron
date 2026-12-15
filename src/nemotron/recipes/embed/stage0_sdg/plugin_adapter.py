@@ -58,8 +58,7 @@ def build_multimodal_config(cfg: SDGConfig):
                 **cfg.sdg_generator_options,
             }
         ),
-        # This is the shared fallback; future per-stage judges belong in the
-        # plugin's native `judges` mapping, with routing owned by the plugin.
+        # Producer-owned stage overrides can use sdg_options.judges.
         judge=ModelSettings.model_validate(
             {
                 "model": cfg.sdg_judge_model,
@@ -94,7 +93,7 @@ def execute_multimodal(cfg: SDGConfig) -> Path:
     config = build_multimodal_config(cfg)
     if cfg.nvidia_api_key is not None:
         raise ValueError("multimodal accepts credentials through sdg_credential_env only, not inline config")
-    for model in (config.generator, config.judge):
+    for model in (config.generator, *config.active_judges().values()):
         if not os.environ.get(model.credential_env):
             raise ValueError(f"Set the credential environment variable {model.credential_env}")
     handoff = run_multimodal_sdg(config)

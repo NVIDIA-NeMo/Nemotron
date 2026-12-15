@@ -66,7 +66,7 @@ applies the token cap. Generator request limits are separate.
 Tokenizer assets and missing NLTK sentence-tokenizer resources download on first
 use. Model weights are not loaded for directory preparation. For offline setup,
 custom token budgets, or section-aware preparation, refer to the
-[pinned directory reference](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/a4c57f8013a6190a2a101b744ac82c90f67da937/plugins/data-designer-retrieval-sdg/docs/multimodal-reference.md#directory-input).
+[pinned directory reference](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/data-designer-retrieval-sdg/v0.3.0/plugins/data-designer-retrieval-sdg/docs/multimodal-reference.md#directory-input).
 
 Files are sorted by relative path. Each text file is one document with numbered
 chunk IDs; each image is a separate document with one image unit. Matching
@@ -215,7 +215,7 @@ query assignments must match the exported queries. Portable SDG handoffs
 require this grouped-query protocol.
 
 Other producers must implement the same checksummed, grouped-query bundle
-contract. Refer to the [pinned producer reference](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/a4c57f8013a6190a2a101b744ac82c90f67da937/plugins/data-designer-retrieval-sdg/docs/multimodal-reference.md)
+contract. Refer to the [pinned producer reference](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/data-designer-retrieval-sdg/v0.3.0/plugins/data-designer-retrieval-sdg/docs/multimodal-reference.md)
 for its schema and export layout.
 
 ## Validate an Export

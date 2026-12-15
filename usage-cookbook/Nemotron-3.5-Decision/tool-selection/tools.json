@@ -1,0 +1,4580 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "find_free_time",
+      "description": "Find open time slots shared by a list of people.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Usernames or email addresses."
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Meeting length in minutes."
+          }
+        },
+        "required": [
+          "people",
+          "duration"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_event",
+      "description": "Create a calendar event and invite people.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "start": {
+            "type": "string",
+            "description": "Start. Date and time, as YYYY-MM-DDTHH:MM in the user's time zone."
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Email addresses of the people to invite."
+          },
+          "duration": {
+            "type": "integer",
+            "minimum": 5,
+            "description": "Length in minutes. Defaults to 30."
+          }
+        },
+        "required": [
+          "title",
+          "start"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reschedule_event",
+      "description": "Move an existing calendar event to a new time.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "description": "Event ID."
+          },
+          "new_start": {
+            "type": "string",
+            "description": "New start. Date and time, as YYYY-MM-DDTHH:MM in the user's time zone."
+          }
+        },
+        "required": [
+          "event",
+          "new_start"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "cancel_event",
+      "description": "Cancel an existing calendar event.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "description": "Event ID."
+          }
+        },
+        "required": [
+          "event"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_events",
+      "description": "List the calendar events in a time range.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "description": "Start of the range. Date and time, as YYYY-MM-DDTHH:MM in the user's time zone."
+          },
+          "end": {
+            "type": "string",
+            "description": "End of the range. Date and time, as YYYY-MM-DDTHH:MM in the user's time zone."
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_attendee",
+      "description": "Add a person to an existing calendar event.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "description": "Event ID."
+          },
+          "person": {
+            "type": "string",
+            "description": "Email address to invite."
+          }
+        },
+        "required": [
+          "event",
+          "person"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "set_reminder",
+      "description": "Set a personal reminder at a given time.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "What to remind you of."
+          },
+          "time": {
+            "type": "string",
+            "description": "When to remind. Date and time, as YYYY-MM-DDTHH:MM in the user's time zone."
+          }
+        },
+        "required": [
+          "text",
+          "time"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "send_email",
+      "description": "Send a new email.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recipients' email addresses."
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject line."
+          },
+          "body": {
+            "type": "string",
+            "description": "Body text."
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reply_to_email",
+      "description": "Reply to an email already received.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "ID of the email to reply to."
+          },
+          "body": {
+            "type": "string",
+            "description": "Body text."
+          }
+        },
+        "required": [
+          "email",
+          "body"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_email",
+      "description": "Search the mailbox.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "draft_email",
+      "description": "Save an email as a draft without sending it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recipients' email addresses."
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject line."
+          },
+          "body": {
+            "type": "string",
+            "description": "Body text."
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "forward_email",
+      "description": "Forward an email to someone.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "ID of the email to forward."
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recipients' email addresses."
+          }
+        },
+        "required": [
+          "email",
+          "to"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "archive_email",
+      "description": "Archive emails.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "summarize_inbox",
+      "description": "Summarize unread emails.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "description": "Start of the period, as YYYY-MM-DD."
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "post_message",
+      "description": "Post a message in a team chat channel.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "Channel name, without the #."
+          },
+          "text": {
+            "type": "string",
+            "description": "Message text."
+          }
+        },
+        "required": [
+          "channel",
+          "text"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "send_direct_message",
+      "description": "Send a private chat message to one person.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "description": "Recipient's username."
+          },
+          "text": {
+            "type": "string",
+            "description": "Message text."
+          }
+        },
+        "required": [
+          "person",
+          "text"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_messages",
+      "description": "Search team chat history.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_channel",
+      "description": "Create a new team chat channel.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Channel name, without the #."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Usernames of the first members."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "set_status",
+      "description": "Set your chat status.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Status text, e.g. In a meeting."
+          }
+        },
+        "required": [
+          "status"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "pin_message",
+      "description": "Pin a chat message in a channel.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "Channel name, without the #."
+          },
+          "message": {
+            "type": "string",
+            "description": "Message ID."
+          }
+        },
+        "required": [
+          "channel",
+          "message"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_pull_request",
+      "description": "Open a pull request from a branch.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Repository, as owner/name."
+          },
+          "branch": {
+            "type": "string",
+            "description": "Branch name."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title."
+          }
+        },
+        "required": [
+          "repo",
+          "branch",
+          "title"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "review_pull_request",
+      "description": "Review a pull request and leave comments.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Repository, as owner/name."
+          },
+          "number": {
+            "type": "integer",
+            "description": "Pull request number."
+          }
+        },
+        "required": [
+          "repo",
+          "number"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "merge_pull_request",
+      "description": "Merge an approved pull request.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Repository, as owner/name."
+          },
+          "number": {
+            "type": "integer",
+            "description": "Pull request number."
+          }
+        },
+        "required": [
+          "repo",
+          "number"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_github_issue",
+      "description": "Open an issue in a code repository.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Repository, as owner/name."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "body": {
+            "type": "string",
+            "description": "Body text."
+          }
+        },
+        "required": [
+          "repo",
+          "title"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_code",
+      "description": "Search source code across repositories.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_commits",
+      "description": "List recent commits in a repository.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Repository, as owner/name."
+          },
+          "since": {
+            "type": "string",
+            "description": "Start of the period, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "repo"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "run_ci_pipeline",
+      "description": "Start the CI pipeline for a branch.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Repository, as owner/name."
+          },
+          "branch": {
+            "type": "string",
+            "description": "Branch name."
+          }
+        },
+        "required": [
+          "repo",
+          "branch"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_branch",
+      "description": "Create a new branch in a repository.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "Repository, as owner/name."
+          },
+          "name": {
+            "type": "string",
+            "description": "Branch name."
+          }
+        },
+        "required": [
+          "repo",
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_ticket",
+      "description": "Open a support or project ticket.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Project key, e.g. OPS."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "description": {
+            "type": "string",
+            "description": "What's happening, in detail."
+          }
+        },
+        "required": [
+          "project",
+          "title",
+          "description"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_ticket_status",
+      "description": "Change the status of a ticket.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "description": "Ticket ID, e.g. SUP-1234."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "waiting",
+              "resolved"
+            ],
+            "description": "New status."
+          }
+        },
+        "required": [
+          "ticket",
+          "status"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "assign_ticket",
+      "description": "Assign a ticket to a person.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "description": "Ticket ID, e.g. SUP-1234."
+          },
+          "person": {
+            "type": "string",
+            "description": "Assignee's username."
+          }
+        },
+        "required": [
+          "ticket",
+          "person"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_tickets",
+      "description": "Search tickets.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_ticket_comment",
+      "description": "Add a comment to a ticket.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "description": "Ticket ID, e.g. SUP-1234."
+          },
+          "text": {
+            "type": "string",
+            "description": "Comment text."
+          }
+        },
+        "required": [
+          "ticket",
+          "text"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "escalate_ticket",
+      "description": "Escalate a ticket to the on-call team.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "description": "Ticket ID, e.g. SUP-1234."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason, in a sentence."
+          }
+        },
+        "required": [
+          "ticket",
+          "reason"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "close_ticket",
+      "description": "Close a ticket as done or won't fix.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "description": "Ticket ID, e.g. SUP-1234."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "done",
+              "wont_fix"
+            ],
+            "description": "Why it's closed."
+          }
+        },
+        "required": [
+          "ticket"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_documents",
+      "description": "Search the company's shared documents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "read_document",
+      "description": "Open a document and return its text.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Document ID or link."
+          }
+        },
+        "required": [
+          "document"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_document",
+      "description": "Create a new document.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "content": {
+            "type": "string",
+            "description": "Document text, in Markdown."
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "share_document",
+      "description": "Share a document with people.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Document ID or link."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Email addresses to share with."
+          }
+        },
+        "required": [
+          "document",
+          "people"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "upload_file",
+      "description": "Upload a local file to shared storage.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "File path."
+          },
+          "folder": {
+            "type": "string",
+            "description": "Destination folder."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "translate_document",
+      "description": "Translate a document into another language.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Document ID or link."
+          },
+          "language": {
+            "type": "string",
+            "description": "Target language, e.g. French."
+          }
+        },
+        "required": [
+          "document",
+          "language"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "summarize_document",
+      "description": "Summarize a document.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Document ID or link."
+          }
+        },
+        "required": [
+          "document"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "web_search",
+      "description": "Search the public web.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "fetch_webpage",
+      "description": "Download a web page and return its text.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Full URL."
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_weather",
+      "description": "Get the weather forecast for a place.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "string",
+            "description": "City or address."
+          }
+        },
+        "required": [
+          "place"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_stock_price",
+      "description": "Get the latest price of a stock.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "description": "Stock ticker, e.g. NVDA."
+          }
+        },
+        "required": [
+          "ticker"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "convert_currency",
+      "description": "Convert an amount between currencies.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Amount to convert."
+          },
+          "source": {
+            "type": "string",
+            "description": "Currency to convert from, e.g. USD."
+          },
+          "target": {
+            "type": "string",
+            "description": "Currency to convert to, e.g. EUR."
+          }
+        },
+        "required": [
+          "amount",
+          "source",
+          "target"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_directions",
+      "description": "Get travel directions between two places.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "Starting city or address."
+          },
+          "destination": {
+            "type": "string",
+            "description": "Destination city or address."
+          }
+        },
+        "required": [
+          "origin",
+          "destination"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "find_restaurant",
+      "description": "Find restaurants near a place.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "string",
+            "description": "City or address."
+          },
+          "cuisine": {
+            "type": "string",
+            "description": "Kind of food, e.g. Thai."
+          }
+        },
+        "required": [
+          "place"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "run_sql_query",
+      "description": "Run a SQL query on the analytics database.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string",
+            "description": "SQL query."
+          }
+        },
+        "required": [
+          "sql"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_tables",
+      "description": "List the tables in the analytics database.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "describe_table",
+      "description": "Show the columns of a database table.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string",
+            "description": "Table name."
+          }
+        },
+        "required": [
+          "table"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_chart",
+      "description": "Make a chart from query results.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "description": "SQL query whose results to chart."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bar",
+              "line",
+              "pie",
+              "scatter"
+            ],
+            "description": "Chart type."
+          }
+        },
+        "required": [
+          "data",
+          "kind"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "export_csv",
+      "description": "Export query results as a CSV file.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string",
+            "description": "SQL query."
+          },
+          "path": {
+            "type": "string",
+            "description": "File path."
+          }
+        },
+        "required": [
+          "sql",
+          "path"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "schedule_report",
+      "description": "Email a recurring report on a schedule.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string",
+            "description": "SQL query."
+          },
+          "schedule": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "description": "How often to send it."
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recipients' email addresses."
+          }
+        },
+        "required": [
+          "sql",
+          "schedule",
+          "to"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "compute_statistics",
+      "description": "Compute summary statistics for a column.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "type": "string",
+            "description": "Table name."
+          },
+          "column": {
+            "type": "string",
+            "description": "Column name."
+          }
+        },
+        "required": [
+          "table",
+          "column"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "lookup_employee",
+      "description": "Look up a colleague's role, team and manager.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Full or partial name."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "request_time_off",
+      "description": "Request vacation or sick days.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "description": "First day off. Date, as YYYY-MM-DD."
+          },
+          "end": {
+            "type": "string",
+            "description": "Last day off. Date, as YYYY-MM-DD."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "vacation",
+              "sick",
+              "personal"
+            ],
+            "description": "Kind of leave."
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "kind"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "book_meeting_room",
+      "description": "Book a physical meeting room.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "Room name."
+          },
+          "start": {
+            "type": "string",
+            "description": "Start. Date and time, as YYYY-MM-DDTHH:MM in the user's time zone."
+          },
+          "end": {
+            "type": "string",
+            "description": "End. Date and time, as YYYY-MM-DDTHH:MM in the user's time zone."
+          }
+        },
+        "required": [
+          "room",
+          "start",
+          "end"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "submit_expense",
+      "description": "Submit an expense for reimbursement.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Amount spent, in US dollars."
+          },
+          "description": {
+            "type": "string",
+            "description": "What it was for."
+          }
+        },
+        "required": [
+          "amount",
+          "description"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_lead",
+      "description": "Add a sales lead.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Lead's full name."
+          },
+          "company": {
+            "type": "string",
+            "description": "Company name."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_opportunity",
+      "description": "Update a sales opportunity's stage or amount.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "opportunity": {
+            "type": "string",
+            "description": "Opportunity ID."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "prospecting",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "closed_lost"
+            ],
+            "description": "New stage. To mark a deal as won, use mark_deal_won."
+          },
+          "amount": {
+            "type": "number",
+            "description": "Deal size in US dollars."
+          }
+        },
+        "required": [
+          "opportunity"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "log_call",
+      "description": "Log a sales call with a customer.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "description": "Customer account ID."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Call notes."
+          }
+        },
+        "required": [
+          "account",
+          "notes"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "find_account",
+      "description": "Find a customer account in the CRM.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Account name."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_quote",
+      "description": "Create a price quote for a customer.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "description": "Customer account ID."
+          },
+          "items": {
+            "type": "array",
+            "description": "Products and quantities to quote.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sku": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "sku",
+                "quantity"
+              ]
+            }
+          }
+        },
+        "required": [
+          "account",
+          "items"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_open_deals",
+      "description": "List open sales deals.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "Sales rep's username. Defaults to you."
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_contact",
+      "description": "Add a contact person to a customer account.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "description": "Customer account ID."
+          },
+          "name": {
+            "type": "string",
+            "description": "Contact's full name."
+          },
+          "email": {
+            "type": "string",
+            "description": "Contact's email address."
+          }
+        },
+        "required": [
+          "account",
+          "name",
+          "email"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "forecast_revenue",
+      "description": "Forecast quarterly sales revenue.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "quarter": {
+            "type": "string",
+            "description": "Quarter, e.g. 2027-Q1."
+          }
+        },
+        "required": [
+          "quarter"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "assign_territory",
+      "description": "Assign a sales territory to a rep.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "rep": {
+            "type": "string",
+            "description": "Sales rep's username."
+          },
+          "territory": {
+            "type": "string",
+            "description": "Territory name."
+          }
+        },
+        "required": [
+          "rep",
+          "territory"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "mark_deal_won",
+      "description": "Mark a sales deal as won.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "opportunity": {
+            "type": "string",
+            "description": "Opportunity ID."
+          }
+        },
+        "required": [
+          "opportunity"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_invoice",
+      "description": "Create an invoice for a customer.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "string",
+            "description": "Customer ID."
+          },
+          "amount": {
+            "type": "number",
+            "description": "Invoice total in US dollars."
+          }
+        },
+        "required": [
+          "customer",
+          "amount"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "record_payment",
+      "description": "Record a payment received.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "invoice": {
+            "type": "string",
+            "description": "Invoice ID."
+          },
+          "amount": {
+            "type": "number",
+            "description": "Amount received, in US dollars."
+          }
+        },
+        "required": [
+          "invoice",
+          "amount"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "approve_purchase_order",
+      "description": "Approve a purchase order.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "string",
+            "description": "Purchase order ID."
+          }
+        },
+        "required": [
+          "order"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_budget",
+      "description": "Get the remaining budget of a cost center.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cost_center": {
+            "type": "string",
+            "description": "Cost center code."
+          }
+        },
+        "required": [
+          "cost_center"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_overdue_invoices",
+      "description": "List invoices past their due date.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "issue_refund",
+      "description": "Refund a customer payment.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "type": "string",
+            "description": "Payment ID."
+          },
+          "amount": {
+            "type": "number",
+            "description": "Amount to refund, in US dollars."
+          }
+        },
+        "required": [
+          "payment",
+          "amount"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reconcile_account",
+      "description": "Reconcile a bank account for a month.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "description": "Bank account ID."
+          },
+          "month": {
+            "type": "string",
+            "description": "Month, as YYYY-MM."
+          }
+        },
+        "required": [
+          "account",
+          "month"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_vendor",
+      "description": "Add a new vendor.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Vendor's legal name."
+          },
+          "country": {
+            "type": "string",
+            "description": "Country, as an ISO code, e.g. DE."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "pay_vendor_bill",
+      "description": "Pay a vendor bill.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bill": {
+            "type": "string",
+            "description": "Bill ID."
+          }
+        },
+        "required": [
+          "bill"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "close_books",
+      "description": "Close the books for an accounting period.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "Period, as YYYY-MM."
+          }
+        },
+        "required": [
+          "period"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "post_job_opening",
+      "description": "Post a job opening.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "team": {
+            "type": "string",
+            "description": "Team name."
+          }
+        },
+        "required": [
+          "title",
+          "team"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "schedule_interview",
+      "description": "Schedule a job interview with a candidate.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "candidate": {
+            "type": "string",
+            "description": "Candidate ID."
+          },
+          "interviewer": {
+            "type": "string",
+            "description": "Interviewer's username."
+          },
+          "time": {
+            "type": "string",
+            "description": "Start. Date and time, as YYYY-MM-DDTHH:MM in the user's time zone."
+          }
+        },
+        "required": [
+          "candidate",
+          "interviewer",
+          "time"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "submit_candidate_feedback",
+      "description": "Submit interview feedback on a candidate.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "candidate": {
+            "type": "string",
+            "description": "Candidate ID."
+          },
+          "feedback": {
+            "type": "string",
+            "description": "Feedback text."
+          }
+        },
+        "required": [
+          "candidate",
+          "feedback"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "start_onboarding",
+      "description": "Start onboarding for a new hire.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "description": "Employee ID or work email."
+          },
+          "start_date": {
+            "type": "string",
+            "description": "First day. Date, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "employee",
+          "start_date"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_salary",
+      "description": "Change an employee's salary.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "description": "Employee ID or work email."
+          },
+          "amount": {
+            "type": "number",
+            "description": "New yearly salary in US dollars."
+          }
+        },
+        "required": [
+          "employee",
+          "amount"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "run_payroll",
+      "description": "Run payroll for a pay period.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "description": "Period, as YYYY-MM."
+          }
+        },
+        "required": [
+          "period"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_pto_balance",
+      "description": "Get an employee's remaining vacation days.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "description": "Employee ID or work email."
+          }
+        },
+        "required": [
+          "employee"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "start_performance_review",
+      "description": "Start a performance review cycle.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "string",
+            "description": "Team name."
+          }
+        },
+        "required": [
+          "team"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "record_training",
+      "description": "Record a completed training course.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "description": "Employee ID or work email."
+          },
+          "course": {
+            "type": "string",
+            "description": "Course ID."
+          }
+        },
+        "required": [
+          "employee",
+          "course"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "offboard_employee",
+      "description": "Start offboarding for a leaving employee.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "description": "Employee ID or work email."
+          },
+          "last_day": {
+            "type": "string",
+            "description": "Last working day. Date, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "employee",
+          "last_day"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "deploy_service",
+      "description": "Deploy a service version to an environment.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service name, e.g. payments."
+          },
+          "version": {
+            "type": "string",
+            "description": "Version to deploy, e.g. 2.14.0."
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "development",
+              "staging",
+              "production"
+            ],
+            "description": "Environment."
+          }
+        },
+        "required": [
+          "service",
+          "version",
+          "environment"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "rollback_deployment",
+      "description": "Roll back a service to its previous version.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service name, e.g. payments."
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "development",
+              "staging",
+              "production"
+            ],
+            "description": "Environment."
+          }
+        },
+        "required": [
+          "service",
+          "environment"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "scale_service",
+      "description": "Change the number of replicas of a service.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service name, e.g. payments."
+          },
+          "replicas": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of replicas."
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "development",
+              "staging",
+              "production"
+            ],
+            "description": "Environment."
+          }
+        },
+        "required": [
+          "service",
+          "replicas",
+          "environment"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_service_logs",
+      "description": "Fetch recent logs of a service.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service name, e.g. payments."
+          },
+          "since": {
+            "type": "string",
+            "description": "Start of the period, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "service"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "restart_pod",
+      "description": "Restart a Kubernetes pod.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pod": {
+            "type": "string",
+            "description": "Pod name."
+          }
+        },
+        "required": [
+          "pod"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_feature_flag",
+      "description": "Create a feature flag.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Flag name."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "toggle_feature_flag",
+      "description": "Turn a feature flag on or off.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Flag name."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "True to turn it on, false to turn it off."
+          }
+        },
+        "required": [
+          "name",
+          "enabled"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_build_status",
+      "description": "Get the status of a build.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "build": {
+            "type": "string",
+            "description": "Build ID."
+          }
+        },
+        "required": [
+          "build"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "rotate_secret",
+      "description": "Rotate a stored secret.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "Secret name."
+          }
+        },
+        "required": [
+          "secret"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_deployments",
+      "description": "List recent deployments.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service name, e.g. payments."
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_vm",
+      "description": "Create a cloud virtual machine.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "VM name."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large",
+              "xlarge"
+            ],
+            "description": "VM size."
+          },
+          "region": {
+            "type": "string",
+            "description": "Cloud region, e.g. us-east-1."
+          }
+        },
+        "required": [
+          "name",
+          "size",
+          "region"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "stop_vm",
+      "description": "Stop a cloud virtual machine.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "VM name."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "resize_disk",
+      "description": "Resize a cloud disk.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "disk": {
+            "type": "string",
+            "description": "Disk name."
+          },
+          "size_gb": {
+            "type": "integer",
+            "description": "New size in GB."
+          }
+        },
+        "required": [
+          "disk",
+          "size_gb"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_bucket",
+      "description": "Create a storage bucket.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Bucket name."
+          },
+          "region": {
+            "type": "string",
+            "description": "Cloud region, e.g. us-east-1."
+          }
+        },
+        "required": [
+          "name",
+          "region"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "set_bucket_policy",
+      "description": "Change who can access a storage bucket.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "Bucket name."
+          },
+          "policy": {
+            "type": "string",
+            "enum": [
+              "private",
+              "organization",
+              "public-read"
+            ],
+            "description": "Who can read it."
+          }
+        },
+        "required": [
+          "bucket",
+          "policy"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_cloud_bill",
+      "description": "Get the cloud bill for a month.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "description": "Month, as YYYY-MM."
+          }
+        },
+        "required": [
+          "month"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_dns_record",
+      "description": "Create a DNS record.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Record name, e.g. api.example.com."
+          },
+          "value": {
+            "type": "string",
+            "description": "IP address or target."
+          },
+          "record_type": {
+            "type": "string",
+            "enum": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "TXT"
+            ],
+            "description": "Record type."
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "record_type"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "open_firewall_port",
+      "description": "Open a port in a firewall.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "description": "Port number."
+          },
+          "source": {
+            "type": "string",
+            "description": "Allowed source, as a CIDR range."
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "description": "Transport protocol."
+          },
+          "firewall": {
+            "type": "string",
+            "description": "Firewall or security group name."
+          }
+        },
+        "required": [
+          "port",
+          "source",
+          "protocol",
+          "firewall"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "snapshot_volume",
+      "description": "Snapshot a storage volume.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "volume": {
+            "type": "string",
+            "description": "Volume ID."
+          }
+        },
+        "required": [
+          "volume"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_vms",
+      "description": "List cloud virtual machines.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "description": "Cloud region, e.g. us-east-1."
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_metric",
+      "description": "Get a time series metric.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Metric name, e.g. cpu_utilization."
+          },
+          "since": {
+            "type": "string",
+            "description": "Start of the time range, as an RFC 3339 timestamp, e.g. 2026-12-14T09:00:00Z. Defaults to the last hour."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_alert_rule",
+      "description": "Create a monitoring alert rule.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "type": "string",
+            "description": "Metric name."
+          },
+          "threshold": {
+            "type": "number",
+            "description": "Value that triggers the alert."
+          },
+          "comparison": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "description": "Fire when the metric goes above or below the threshold."
+          }
+        },
+        "required": [
+          "metric",
+          "threshold",
+          "comparison"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "silence_alert",
+      "description": "Silence a firing alert.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "alert": {
+            "type": "string",
+            "description": "Alert ID."
+          },
+          "duration": {
+            "type": "integer",
+            "description": "How long to silence it, in minutes."
+          }
+        },
+        "required": [
+          "alert",
+          "duration"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "acknowledge_page",
+      "description": "Acknowledge an on-call page.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string",
+            "description": "Page ID."
+          }
+        },
+        "required": [
+          "page"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_uptime",
+      "description": "Get a service's uptime.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service name, e.g. payments."
+          },
+          "since": {
+            "type": "string",
+            "description": "Start of the period, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "service"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_dashboard",
+      "description": "Create a monitoring dashboard.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Metric names to show."
+          }
+        },
+        "required": [
+          "title",
+          "metrics"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_active_alerts",
+      "description": "List alerts that are firing.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_error_rate",
+      "description": "Get a service's error rate.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "Service name, e.g. payments."
+          },
+          "since": {
+            "type": "string",
+            "description": "Start of the period, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "service"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "trace_request",
+      "description": "Show the trace of one request.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "description": "Request ID."
+          }
+        },
+        "required": [
+          "request_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "set_on_call",
+      "description": "Change who is on call.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "string",
+            "description": "Team name."
+          },
+          "person": {
+            "type": "string",
+            "description": "Username of the new on-call person."
+          }
+        },
+        "required": [
+          "team",
+          "person"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reset_password",
+      "description": "Reset a user's password.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "string",
+            "description": "Username."
+          }
+        },
+        "required": [
+          "user"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "disable_account",
+      "description": "Disable a user account.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "string",
+            "description": "Username."
+          }
+        },
+        "required": [
+          "user"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "grant_access",
+      "description": "Grant a user access to a system.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "string",
+            "description": "Username."
+          },
+          "system": {
+            "type": "string",
+            "description": "System name, e.g. github or salesforce."
+          }
+        },
+        "required": [
+          "user",
+          "system"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "revoke_access",
+      "description": "Revoke a user's access to a system.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "string",
+            "description": "Username."
+          },
+          "system": {
+            "type": "string",
+            "description": "System name, e.g. github or salesforce."
+          }
+        },
+        "required": [
+          "user",
+          "system"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "scan_vulnerabilities",
+      "description": "Scan a host for vulnerabilities.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Hostname or IP address."
+          }
+        },
+        "required": [
+          "host"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_audit_log",
+      "description": "Get the audit log of a system.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "system": {
+            "type": "string",
+            "description": "System name, e.g. github or salesforce."
+          },
+          "since": {
+            "type": "string",
+            "description": "Start of the period, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "system"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "report_phishing",
+      "description": "Report a phishing email to security.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "ID of the suspicious email."
+          }
+        },
+        "required": [
+          "email"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "enroll_mfa",
+      "description": "Enroll a user in two-factor sign-in.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "string",
+            "description": "Username."
+          }
+        },
+        "required": [
+          "user"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_admins",
+      "description": "List the admins of a system.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "system": {
+            "type": "string",
+            "description": "System name, e.g. github or salesforce."
+          }
+        },
+        "required": [
+          "system"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "quarantine_device",
+      "description": "Quarantine a compromised laptop.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "description": "Device ID or hostname."
+          }
+        },
+        "required": [
+          "device"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_campaign",
+      "description": "Create a marketing campaign.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Campaign name."
+          },
+          "budget": {
+            "type": "number",
+            "description": "Budget in US dollars."
+          }
+        },
+        "required": [
+          "name",
+          "budget"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "schedule_social_post",
+      "description": "Schedule a social media post.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Post text."
+          },
+          "time": {
+            "type": "string",
+            "description": "When to post. Date and time, as YYYY-MM-DDTHH:MM in the user's time zone."
+          }
+        },
+        "required": [
+          "text",
+          "time"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_campaign_stats",
+      "description": "Get a campaign's performance.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "type": "string",
+            "description": "Campaign ID."
+          }
+        },
+        "required": [
+          "campaign"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_landing_page",
+      "description": "Create a landing page.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title."
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_to_mailing_list",
+      "description": "Add someone to a mailing list.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email address to add."
+          },
+          "mailing_list": {
+            "type": "string",
+            "description": "Mailing list name."
+          }
+        },
+        "required": [
+          "email",
+          "mailing_list"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "send_newsletter",
+      "description": "Send a newsletter.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "newsletter": {
+            "type": "string",
+            "description": "Newsletter ID."
+          }
+        },
+        "required": [
+          "newsletter"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_discount_code",
+      "description": "Create a discount code.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Discount in percent."
+          },
+          "expires": {
+            "type": "string",
+            "description": "Last valid day. Date, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "percent"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_website_traffic",
+      "description": "Get website traffic numbers.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "description": "Start of the period, as YYYY-MM-DD."
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "run_ab_test",
+      "description": "Start an A/B test.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string",
+            "description": "URL of the page to test."
+          },
+          "variant": {
+            "type": "string",
+            "description": "Variant page URL."
+          }
+        },
+        "required": [
+          "page",
+          "variant"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "upload_ad_creative",
+      "description": "Upload an ad image or video.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Path to the image or video."
+          },
+          "campaign": {
+            "type": "string",
+            "description": "Campaign ID."
+          }
+        },
+        "required": [
+          "file",
+          "campaign"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_flights",
+      "description": "Search for flights.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "Starting city or address."
+          },
+          "destination": {
+            "type": "string",
+            "description": "Destination city or address."
+          },
+          "date": {
+            "type": "string",
+            "description": "Departure date. Date, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "date"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "book_flight",
+      "description": "Book a flight.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "flight": {
+            "type": "string",
+            "description": "Flight ID from search_flights."
+          }
+        },
+        "required": [
+          "flight"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "book_hotel",
+      "description": "Book a hotel room.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "City."
+          },
+          "check_in": {
+            "type": "string",
+            "description": "Date, as YYYY-MM-DD."
+          },
+          "check_out": {
+            "type": "string",
+            "description": "Date, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "city",
+          "check_in",
+          "check_out"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "rent_car",
+      "description": "Rent a car.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "City."
+          },
+          "start": {
+            "type": "string",
+            "description": "Pick-up, as YYYY-MM-DDTHH:MM in the rental location's time zone."
+          },
+          "end": {
+            "type": "string",
+            "description": "Drop-off, as YYYY-MM-DDTHH:MM in the rental location's time zone."
+          }
+        },
+        "required": [
+          "city",
+          "start",
+          "end"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_flight_status",
+      "description": "Get the status of a flight.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "flight": {
+            "type": "string",
+            "description": "Flight ID from search_flights."
+          }
+        },
+        "required": [
+          "flight"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "cancel_booking",
+      "description": "Cancel a travel booking.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "booking": {
+            "type": "string",
+            "description": "Booking ID."
+          }
+        },
+        "required": [
+          "booking"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_visa_rules",
+      "description": "Check visa rules for a trip.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "citizenship": {
+            "type": "string",
+            "description": "Traveler's citizenship, as an ISO code."
+          },
+          "destination": {
+            "type": "string",
+            "description": "Destination country, as an ISO code."
+          }
+        },
+        "required": [
+          "citizenship",
+          "destination"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_travel_policy_limit",
+      "description": "Get the travel spending limit for a city.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "City."
+          }
+        },
+        "required": [
+          "city"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "request_travel_approval",
+      "description": "Request approval for a business trip.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "trip": {
+            "type": "string",
+            "description": "Trip summary, e.g. Berlin, Jan 12-15, customer visit."
+          },
+          "cost": {
+            "type": "number",
+            "description": "Estimated cost in US dollars."
+          }
+        },
+        "required": [
+          "trip",
+          "cost"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_frequent_flyer",
+      "description": "Save a frequent flyer number.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "airline": {
+            "type": "string",
+            "description": "Airline code, e.g. UA."
+          },
+          "number": {
+            "type": "string",
+            "description": "Frequent flyer number."
+          }
+        },
+        "required": [
+          "airline",
+          "number"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_customer_orders",
+      "description": "List a customer's orders.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "string",
+            "description": "Customer ID."
+          }
+        },
+        "required": [
+          "customer"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "track_shipment",
+      "description": "Track a shipment.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tracking_number": {
+            "type": "string",
+            "description": "Carrier tracking number."
+          }
+        },
+        "required": [
+          "tracking_number"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "issue_store_credit",
+      "description": "Give a customer store credit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "string",
+            "description": "Customer ID."
+          },
+          "amount": {
+            "type": "number",
+            "description": "Credit in US dollars."
+          }
+        },
+        "required": [
+          "customer",
+          "amount"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_return_label",
+      "description": "Create a return shipping label.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "string",
+            "description": "Order ID."
+          }
+        },
+        "required": [
+          "order"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_warranty",
+      "description": "Check whether a product is under warranty.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "serial_number": {
+            "type": "string",
+            "description": "Product serial number."
+          }
+        },
+        "required": [
+          "serial_number"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "open_chat_session",
+      "description": "Start a live chat with a customer.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "string",
+            "description": "Customer ID."
+          }
+        },
+        "required": [
+          "customer"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "rate_conversation",
+      "description": "Rate a support conversation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "type": "string",
+            "description": "Conversation ID."
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Rating from 1 to 5."
+          }
+        },
+        "required": [
+          "conversation",
+          "rating"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_customer_satisfaction",
+      "description": "Get customer satisfaction scores.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "description": "Start of the period, as YYYY-MM-DD."
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "merge_customer_records",
+      "description": "Merge duplicate customer records.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "first": {
+            "type": "string",
+            "description": "Customer ID to keep."
+          },
+          "second": {
+            "type": "string",
+            "description": "Duplicate customer ID to merge in."
+          }
+        },
+        "required": [
+          "first",
+          "second"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "send_survey",
+      "description": "Send a customer survey.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "string",
+            "description": "Customer ID."
+          },
+          "survey": {
+            "type": "string",
+            "description": "Survey ID."
+          }
+        },
+        "required": [
+          "customer",
+          "survey"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_stock",
+      "description": "Check stock of a product.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "description": "Product SKU."
+          }
+        },
+        "required": [
+          "product"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reorder_product",
+      "description": "Reorder a product from its supplier.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "description": "Product SKU."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of units."
+          }
+        },
+        "required": [
+          "product",
+          "quantity"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "transfer_stock",
+      "description": "Move stock between warehouses.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "description": "Product SKU."
+          },
+          "source": {
+            "type": "string",
+            "description": "Warehouse to move from."
+          },
+          "target": {
+            "type": "string",
+            "description": "Warehouse to move to."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of units."
+          }
+        },
+        "required": [
+          "product",
+          "source",
+          "target",
+          "quantity"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "receive_shipment",
+      "description": "Record an incoming shipment.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "shipment": {
+            "type": "string",
+            "description": "Shipment ID."
+          }
+        },
+        "required": [
+          "shipment"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "adjust_inventory",
+      "description": "Correct an inventory count.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "description": "Product SKU."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Counted units on hand."
+          }
+        },
+        "required": [
+          "product",
+          "count"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_low_stock",
+      "description": "List products low on stock.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_product",
+      "description": "Add a product to the catalog.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Product name."
+          },
+          "price": {
+            "type": "number",
+            "description": "Price in US dollars."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_price",
+      "description": "Change a product's price.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "description": "Product SKU."
+          },
+          "price": {
+            "type": "number",
+            "description": "Price in US dollars."
+          }
+        },
+        "required": [
+          "product",
+          "price"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "discontinue_product",
+      "description": "Discontinue a product.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "description": "Product SKU."
+          }
+        },
+        "required": [
+          "product"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_supplier",
+      "description": "Get a product's supplier.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "description": "Product SKU."
+          }
+        },
+        "required": [
+          "product"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_contract",
+      "description": "Create a contract from a template.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "description": "Template name, e.g. MSA or SOW."
+          },
+          "party": {
+            "type": "string",
+            "description": "Other party's legal name."
+          }
+        },
+        "required": [
+          "template",
+          "party"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "request_signature",
+      "description": "Send a document for e-signature.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Document ID or link."
+          },
+          "signer": {
+            "type": "string",
+            "description": "Signer's email address."
+          }
+        },
+        "required": [
+          "document",
+          "signer"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_signature_status",
+      "description": "Check the e-signature status of a document.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Document ID or link."
+          }
+        },
+        "required": [
+          "document"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_contracts",
+      "description": "Search signed contracts.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search text."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "flag_contract_risk",
+      "description": "Flag a risky contract clause.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "description": "Contract ID."
+          },
+          "clause": {
+            "type": "string",
+            "description": "Clause number or quoted text."
+          }
+        },
+        "required": [
+          "contract",
+          "clause"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "request_legal_review",
+      "description": "Request a legal review.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string",
+            "description": "Document ID or link."
+          }
+        },
+        "required": [
+          "document"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_contract_renewal_date",
+      "description": "Get a contract's renewal date.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "description": "Contract ID."
+          }
+        },
+        "required": [
+          "contract"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_nda",
+      "description": "Create a non-disclosure agreement.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "party": {
+            "type": "string",
+            "description": "Other party's legal name."
+          }
+        },
+        "required": [
+          "party"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "archive_contract",
+      "description": "Archive an expired contract.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "description": "Contract ID."
+          }
+        },
+        "required": [
+          "contract"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_pending_signatures",
+      "description": "List documents waiting for signature.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "report_maintenance_issue",
+      "description": "Report a building maintenance issue.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "description": "Building and room, e.g. HQ 3-114."
+          },
+          "issue": {
+            "type": "string",
+            "description": "What's wrong."
+          }
+        },
+        "required": [
+          "location",
+          "issue"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "request_parking_pass",
+      "description": "Request a parking pass.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "description": "First day. Date, as YYYY-MM-DD."
+          },
+          "end": {
+            "type": "string",
+            "description": "Last day. Date, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "register_visitor",
+      "description": "Register an office visitor.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Visitor's full name."
+          },
+          "date": {
+            "type": "string",
+            "description": "Date, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "name",
+          "date"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "order_office_supplies",
+      "description": "Order office supplies.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Supplies and quantities to order.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "item",
+                "quantity"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_desk_map",
+      "description": "Show the office desk map.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "floor": {
+            "type": "string",
+            "description": "Floor, e.g. 3 or B1."
+          }
+        },
+        "required": [
+          "floor"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "book_desk",
+      "description": "Book a hot desk.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Date, as YYYY-MM-DD."
+          },
+          "floor": {
+            "type": "string",
+            "description": "Floor, e.g. 3 or B1."
+          }
+        },
+        "required": [
+          "date",
+          "floor"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "request_badge",
+      "description": "Request an office badge.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "description": "Employee ID or work email."
+          }
+        },
+        "required": [
+          "employee"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "report_lost_item",
+      "description": "Report a lost item.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "string",
+            "description": "What was lost."
+          },
+          "location": {
+            "type": "string",
+            "description": "Building and room, e.g. HQ 3-114."
+          }
+        },
+        "required": [
+          "item",
+          "location"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_cafeteria_menu",
+      "description": "Get the cafeteria menu for a day.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Date, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "date"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "request_equipment",
+      "description": "Request a laptop or monitor.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "string",
+            "enum": [
+              "laptop",
+              "monitor",
+              "keyboard",
+              "headset",
+              "dock"
+            ],
+            "description": "What you need."
+          }
+        },
+        "required": [
+          "item"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "enroll_course",
+      "description": "Enroll in a training course.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "course": {
+            "type": "string",
+            "description": "Course ID."
+          }
+        },
+        "required": [
+          "course"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_courses",
+      "description": "List available training courses.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "Topic, e.g. security."
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_course_progress",
+      "description": "Get progress in a course.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "course": {
+            "type": "string",
+            "description": "Course ID."
+          }
+        },
+        "required": [
+          "course"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_quiz",
+      "description": "Create a quiz.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "course": {
+            "type": "string",
+            "description": "Course ID."
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Quiz questions."
+          }
+        },
+        "required": [
+          "course",
+          "questions"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "grade_assignment",
+      "description": "Grade an assignment.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "assignment": {
+            "type": "string",
+            "description": "Assignment ID."
+          },
+          "grade": {
+            "type": "string",
+            "description": "Grade, e.g. A or 87."
+          }
+        },
+        "required": [
+          "assignment",
+          "grade"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_certificate",
+      "description": "Download a course certificate.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "course": {
+            "type": "string",
+            "description": "Course ID."
+          }
+        },
+        "required": [
+          "course"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "recommend_course",
+      "description": "Recommend a course for a skill.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "string",
+            "description": "Skill, e.g. SQL."
+          }
+        },
+        "required": [
+          "skill"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "schedule_workshop",
+      "description": "Schedule a training workshop.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Title."
+          },
+          "date": {
+            "type": "string",
+            "description": "Date, as YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "title",
+          "date"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "assign_mandatory_training",
+      "description": "Assign required training to a team.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "string",
+            "description": "Team name."
+          },
+          "course": {
+            "type": "string",
+            "description": "Course ID."
+          }
+        },
+        "required": [
+          "team",
+          "course"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_learning_hours",
+      "description": "Get learning hours this year.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "employee": {
+            "type": "string",
+            "description": "Employee ID or work email."
+          }
+        },
+        "required": [
+          "employee"
+        ]
+      }
+    }
+  }
+]
