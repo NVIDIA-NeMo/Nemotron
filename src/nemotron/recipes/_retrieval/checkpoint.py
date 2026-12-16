@@ -27,6 +27,10 @@ _VALIDATED_MODELS = {
         "c0f2e8ab5367f5090e6eed608f607bafe76d707b",
         3_109_421_056,
     ),
+    "nvidia/Nemotron-3.5-Rerank-1B-BF16": (
+        "3beced21c39e9b7749480654af0a73fa9b343d4d",
+        3_109_425_152,
+    ),
     "nvidia/Nemotron-3.5-Rerank-8B-BF16": (
         "39aa01525864f736e63f1d5742fc4cf59e754abd",
         16_762_318_848,

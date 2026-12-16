@@ -15,13 +15,13 @@ temperature: 1.0
 step_scheduler:
   global_batch_size: 8
   local_batch_size: 1
-  ckpt_every_steps: 500
-  val_every_steps: 500
+  ckpt_every_steps: 100
+  val_every_steps: 100
   num_epochs: 1
 
 model:
   _target_: nemo_automodel.NeMoAutoModelCrossEncoder.from_pretrained
-  pretrained_model_name_or_path: nvidia/Nemotron-3.5-Rerank-8B-BF16
+  pretrained_model_name_or_path: nvidia/Nemotron-3.5-Rerank-1B-BF16
   # Preserve the released Nemotron 3.5 reranker scoring head.
   key_mapping:
     '^language_model\.score\.weight$': score.weight
@@ -36,7 +36,7 @@ model:
 
 tokenizer:
   _target_: nemo_automodel.components.models.ministral_bidirectional.processor.Mistral3BiEncoderProcessor.from_pretrained
-  pretrained_model_name_or_path: nvidia/Nemotron-3.5-Rerank-8B-BF16
+  pretrained_model_name_or_path: nvidia/Nemotron-3.5-Rerank-1B-BF16
   rerank_max_length: 4096
   use_prompt_template: true
   export_as_stock_processor: false
@@ -63,7 +63,7 @@ dataloader:
 
 optimizer:
   _target_: transformer_engine.pytorch.optimizers.fused_adam.FusedAdam
-  lr: 2.0e-6
+  lr: 5.0e-6
   weight_decay: 0.01
   adam_w_mode: true
   bias_correction: true

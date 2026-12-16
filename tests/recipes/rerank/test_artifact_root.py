@@ -41,9 +41,57 @@ def test_profile_defaults_preserve_paths(monkeypatch, run_base, profile):
     assert evaluation.finetuned_model_path == finetune.checkpoint_dir / "LATEST/model/consolidated"
     assert evaluation.output_dir == artifact_root / "stage3_eval"
     if profile == "nemotron-3.5":
+        assert finetune.base_model == evaluation.base_model == evaluation.vllm_model == serving.vllm_model
+        assert finetune.model_revision == evaluation.model_revision == serving.model_revision
+        assert evaluation.retrieval_model == "nvidia/Nemotron-3.5-Embed-1B-BF16"
+        assert evaluation.top_k == 50
+        assert evaluation.k_values == [1, 5, 10, 50]
         assert serving.model_dir == evaluation.finetuned_model_path
     else:
+        assert evaluation.retrieval_model == "nvidia/llama-nemotron-embed-1b-v2"
+        assert evaluation.top_k == 100
+        assert evaluation.k_values == [1, 5, 10, 100]
         assert serving.model_dir == artifact_root / "stage4_export/onnx"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        ["base_model=nvidia/Nemotron-3.5-Rerank-8B-BF16", "model_revision=39aa01525864f736e63f1d5742fc4cf59e754abd"],
+        ["eval_base=false", "eval_finetuned=false", "eval_vllm=true", "vllm_model=nvidia/Nemotron-3.5-Rerank-8B-BF16"],
+    ],
+)
+def test_multimodal_8b_reranker_uses_base_embed_8b(overrides):
+    cfg = load_config(evaluate.STAGE_PATH / "config/nemotron-3.5.yaml", overrides, evaluate.EvalConfig)
+    assert cfg.retrieval_model == "nvidia/Nemotron-3.5-Embed-8B-BF16"
+    assert cfg.vllm_model == "nvidia/Nemotron-3.5-Rerank-8B-BF16"
+    assert cfg.top_k == 50
+    assert cfg.k_values == [1, 5, 10, 50]
+
+
+def test_multimodal_retriever_and_cutoff_overrides():
+    profile = evaluate.STAGE_PATH / "config/nemotron-3.5.yaml"
+    cfg = load_config(
+        profile,
+        ["retrieval_model=nvidia/Nemotron-3.5-Embed-8B-BF16", "top_k=100", "k_values=[1,5,10,100]"],
+        evaluate.EvalConfig,
+    )
+    assert cfg.base_model == "nvidia/Nemotron-3.5-Rerank-1B-BF16"
+    assert cfg.retrieval_model == "nvidia/Nemotron-3.5-Embed-8B-BF16"
+    assert cfg.top_k == 100
+    assert cfg.k_values == [1, 5, 10, 100]
+    with pytest.raises(ValueError, match="allow_untrusted_remote_code"):
+        load_config(profile, ["retrieval_model=example/custom-embedder"], evaluate.EvalConfig)
+
+
+def test_multimodal_custom_reranker_needs_retriever_only_for_fresh_candidates(tmp_path):
+    profile = evaluate.STAGE_PATH / "config/nemotron-3.5.yaml"
+    overrides = [f"base_model={tmp_path}"]
+    with pytest.raises(ValueError, match="Set retrieval_model explicitly"):
+        load_config(profile, overrides, evaluate.EvalConfig)
+    saved = tmp_path / "first_stage_results.json"
+    cfg = load_config(profile, [*overrides, f"first_stage_results_path={saved}"], evaluate.EvalConfig)
+    assert cfg.first_stage_results_path == saved
 
 
 def test_multimodal_root_connects_stages_without_moving_shared_data(tmp_path, monkeypatch):
@@ -119,3 +167,6 @@ def test_multimodal_root_cli_preview_does_not_launch(monkeypatch, stage):
 
     assert result.exit_code == 0, result.output
     assert "/tmp/rerank-run" in result.output
+    if stage == "eval":
+        assert "retrieval_model: nvidia/Nemotron-3.5-Embed-1B-BF16" in result.output
+        assert "top_k: 50" in result.output

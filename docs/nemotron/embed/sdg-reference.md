@@ -38,7 +38,8 @@ Configure the following roles separately.
 | Visual enrichment, descriptions, summaries, and query generation | `sdg_generator_model` and `sdg_generator_options` | Source text and images |
 | Summary/query judging and support localization | `sdg_judge_model` and `sdg_judge_options` | Queries, summaries, and supporting sources |
 | Summary clustering embeddings | `sdg_options.summary_embedding_*` | Summary text |
-| Mining, training, and base evaluation | Public Nemotron 3.5 checkpoint; optional `NEMOTRON_3_5_EMBED_MODEL` override | Text queries and view-selected documents |
+| Hard-negative mining | Nemotron 3.5 Embed 8B by default (`NEMOTRON_3_5_MINING_MODEL`) | Text queries and view-selected documents |
+| Embedding training and base evaluation | Nemotron 3.5 Embed 1B by default (`NEMOTRON_3_5_EMBED_MODEL`) | Text queries and view-selected documents |
 
 For `sdg_workflow: multimodal`, both roles default to
 `nvidia/nemotron-3.5-super-vl-120b-a12b`. The model accepts images

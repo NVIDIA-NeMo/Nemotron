@@ -288,6 +288,7 @@ def test_multimodal_profile_connects_portable_train_and_synthetic_eval(
     monkeypatch.delenv("NEMOTRON_3_5_SDG_JUDGE_MODEL", raising=False)
     monkeypatch.delenv("NEMOTRON_3_5_SDG_EMBED_MODEL", raising=False)
     monkeypatch.setenv("NEMOTRON_3_5_EMBED_MODEL", "nvidia/test-nemotron-3.5-embed")
+    monkeypatch.setenv("NEMOTRON_3_5_MINING_MODEL", "nvidia/test-nemotron-3.5-miner")
     raw_sdg = OmegaConf.to_container(load_config(CONFIG_ROOT / "stage0_sdg/config/nemotron-3.5.yaml"), resolve=True)
     raw_sdg.pop("run", None)
     raw_sdg[source_field] = source_value
@@ -313,7 +314,8 @@ def test_multimodal_profile_connects_portable_train_and_synthetic_eval(
     assert prep.sdg_input_path == sdg.output_dir / "generation_result.json"
     assert prep.train_input_file is None
     assert prep.retrieval_view == "mixed"
-    assert prep.base_model == finetune.base_model == evaluate.base_model
+    assert prep.base_model == "nvidia/test-nemotron-3.5-miner"
+    assert finetune.base_model == evaluate.base_model == "nvidia/test-nemotron-3.5-embed"
     assert finetune.train_data_path == prep.output_dir / "train_mined.automodel_unrolled.json"
     assert finetune.attn_implementation == "sdpa"
     assert finetune.optimizer_backend == "flash_adamw"
@@ -425,10 +427,12 @@ def test_enabled_llama_export_branch(monkeypatch, tmp_path: Path) -> None:
     assert calls == [("model", "tokenizer"), ("onnx-exporter", True)]
 
 
-def test_multimodal_profile_defaults_to_public_checkpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_multimodal_profile_defaults_to_public_checkpoints(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("NEMOTRON_3_5_EMBED_MODEL", raising=False)
+    monkeypatch.delenv("NEMOTRON_3_5_MINING_MODEL", raising=False)
+    prep = _load_profile_config("nemotron-3.5", "stage1_data_prep", DataPrepConfig)
+    assert prep.base_model == "nvidia/Nemotron-3.5-Embed-8B-BF16"
     for stage, cls in [
-        ("stage1_data_prep", DataPrepConfig),
         ("stage2_finetune", FinetuneConfig),
         ("stage3_eval", EvalConfig),
     ]:

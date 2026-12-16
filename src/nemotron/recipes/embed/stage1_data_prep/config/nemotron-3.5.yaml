@@ -1,4 +1,4 @@
-# Data-preparation profile for Nemotron 3.5 Embed 1B.
+# Shared training data for Nemotron 3.5 Embed and Rerank.
 # The mixed view retains text, image, and paired units from DataDesignerPlugins.
 
 run:
@@ -13,7 +13,8 @@ retrieval_view: mixed
 output_dir: ${artifact_root}/stage1_data_prep
 artifact_recipe: embed
 
-base_model: ${oc.env:NEMOTRON_3_5_EMBED_MODEL,nvidia/Nemotron-3.5-Embed-1B-BF16}
+# Select the hard-negative miner independently of the checkpoint being fine-tuned.
+base_model: ${oc.env:NEMOTRON_3_5_MINING_MODEL,nvidia/Nemotron-3.5-Embed-8B-BF16}
 model_family: nemotron_3_5
 trust_remote_code: false
 tokenizer_force_default: true

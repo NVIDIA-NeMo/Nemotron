@@ -55,6 +55,11 @@ class TestRerankDryRun:
         assert result.exit_code == 0, result.output
         assert module.SPEC.config.default == module.META.default_config == "nemotron-3.5"
         expected = OmegaConf.to_container(load_config(module.SPEC.config_dir / "nemotron-3.5.yaml"), resolve=True)
+        if command == "eval":
+            # The CLI previews the retriever selected for this reranker size.
+            expected["retrieval_model"] = module.EvalConfig.model_validate(
+                {key: value for key, value in expected.items() if key != "run"}
+            ).retrieval_model
         actual = OmegaConf.to_container(captured[0], resolve=True)
         for key, value in expected.items():
             if key != "run":
