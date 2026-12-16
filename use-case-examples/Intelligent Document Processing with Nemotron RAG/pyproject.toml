@@ -12,6 +12,8 @@ dependencies = [
     "nv-ingest==26.1.1",
     "nv-ingest-api==26.1.1",
     "nv-ingest-client==26.1.1",
+    "ray[all]>=2.49.0,<2.56",
+    "tritonclient[grpc]==2.66.0",
     "milvus-lite==2.4.12",
     "openai>=1.51.0",
     "requests",

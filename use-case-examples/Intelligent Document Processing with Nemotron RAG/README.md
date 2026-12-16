@@ -18,7 +18,7 @@ The pipeline handles:
 | **Extraction** | `NeMo Retriever Library (nv-ingest)` | A library for advanced document parsing | Self-hosted (Library Mode) |
 | **Embedding** | `nvidia/llama-nemotron-embed-vl-1b-v2` | Multimodal Embedding (Text + Images) | Local Inference (Hugging Face) |
 | **Reranking** | `nvidia/llama-nemotron-rerank-vl-1b-v2` | Visual Cross-Encoder Reranking | Local Inference (Hugging Face) |
-| **Reasoning** | `nvidia/llama-3.3-nemotron-super-49b` | Citation-Backed Answer Generation | NVIDIA NIM / API |
+| **Reasoning** | `nvidia/nemotron-3.5-lightning-30b-a3b` | Citation-Backed Answer Generation | NVIDIA NIM / API |
 
 ## 🌟 Key Features
 
@@ -39,7 +39,7 @@ The pipeline handles:
 
 ### Software
 - Python 3.12
-- **NVIDIA API Key**: Required for the Generation NIM (`llama-3.3-nemotron-super-49b`).
+- **NVIDIA API Key**: Required for the Generation NIM (`nemotron-3.5-lightning-30b-a3b`).
 - **Dependencies**: `nv-ingest`, `pymilvus`, `pillow`, `transformer`, etc.
 
 ## 🚀 Quick Start
