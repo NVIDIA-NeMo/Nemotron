@@ -60,6 +60,7 @@ from typing import Any, Literal
 from pydantic import ConfigDict, Field, model_validator
 
 from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, parse_config_and_overrides
+from nemotron.recipes._retrieval.trt_nim import package_trt_tokenizer
 
 STAGE_PATH = Path(__file__).parent
 DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.yaml"
@@ -95,13 +96,15 @@ class ExportConfig(RecipeSettings):
     )
 
     # Model settings
-    pooling_mode: Literal["avg", "cls", "last"] = Field(default="avg", description="Pooling method in the embedding model (avg, cls, last).")
+    pooling_mode: Literal["avg", "cls", "last"] = Field(
+        default="avg", description="Pooling method in the embedding model (avg, cls, last)."
+    )
     normalize: bool = Field(default=True, description="Whether to L2 normalize embeddings in the model.")
     attn_implementation: Literal["eager", "sdpa", "flash_attention_2"] = Field(
         default="eager", description="Attention implementation: 'eager', 'sdpa', or 'flash_attention_2'."
     )
-    use_dimension_arg: bool = Field(
-        default=True, description="Whether dimension argument is used in the model forward function."
+    use_dimension_arg: bool | None = Field(
+        default=None, description="Enable dynamic output dimensions. Defaults to true for ONNX-only exports."
     )
     trust_remote_code: bool = Field(
         default=True,
@@ -109,7 +112,9 @@ class ExportConfig(RecipeSettings):
     )
 
     # Quantization settings
-    quant_cfg: Literal["fp8", "int8_sq"] | None = Field(default=None, description="Quantization config: 'fp8', 'int8_sq', or None (no quantization).")
+    quant_cfg: Literal["fp8", "int8_sq"] | None = Field(
+        default=None, description="Quantization config: 'fp8', 'int8_sq', or None (no quantization)."
+    )
     calibration_batch_size: int = Field(default=64, gt=0, description="Batch size for quantization calibration.")
 
     # ONNX export settings
@@ -118,7 +123,9 @@ class ExportConfig(RecipeSettings):
         description="Output path for ONNX model.",
     )
     opset: int = Field(default=17, gt=0, description="ONNX opset version.")
-    export_dtype: Literal["fp32", "fp16"] = Field(default="fp32", description="ONNX export data precision (fp32, fp16).")
+    export_dtype: Literal["fp32", "fp16"] = Field(
+        default="fp32", description="ONNX export data precision (fp32, fp16)."
+    )
 
     # TensorRT settings
     export_to_trt: bool = Field(default=False, description="Whether to export ONNX model to TensorRT.")
@@ -144,15 +151,21 @@ class ExportConfig(RecipeSettings):
     trt_max_seq_len: int = Field(default=512, gt=0, description="Maximum sequence length for TensorRT optimization.")
 
     @model_validator(mode="after")
-    def _check_trt_profile_order(self):
+    def _resolve_export_settings(self):
+        if self.use_dimension_arg is None:
+            self.use_dimension_arg = not self.export_to_trt
         if self.trt_min_batch > self.trt_opt_batch:
             raise ValueError(f"trt_min_batch ({self.trt_min_batch}) must be <= trt_opt_batch ({self.trt_opt_batch})")
         if self.trt_opt_batch > self.trt_max_batch:
             raise ValueError(f"trt_opt_batch ({self.trt_opt_batch}) must be <= trt_max_batch ({self.trt_max_batch})")
         if self.trt_min_seq_len > self.trt_opt_seq_len:
-            raise ValueError(f"trt_min_seq_len ({self.trt_min_seq_len}) must be <= trt_opt_seq_len ({self.trt_opt_seq_len})")
+            raise ValueError(
+                f"trt_min_seq_len ({self.trt_min_seq_len}) must be <= trt_opt_seq_len ({self.trt_opt_seq_len})"
+            )
         if self.trt_opt_seq_len > self.trt_max_seq_len:
-            raise ValueError(f"trt_opt_seq_len ({self.trt_opt_seq_len}) must be <= trt_max_seq_len ({self.trt_max_seq_len})")
+            raise ValueError(
+                f"trt_opt_seq_len ({self.trt_opt_seq_len}) must be <= trt_max_seq_len ({self.trt_max_seq_len})"
+            )
         return self
 
     # Output settings
@@ -183,7 +196,6 @@ def load_embedding_model(
     """
     from nemo_export.model_adapters.embedding.embedding_adapter import LlamaBidirectionalHFAdapter, Pooling
     from transformers import AutoModel, AutoTokenizer
-
 
     tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=trust_remote_code)
     pooling_mode = pooling_mode or "avg"
@@ -475,6 +487,7 @@ def run_export(cfg: ExportConfig) -> dict:
     if cfg.export_to_trt:
         print("⚡ Exporting to TensorRT...")
         export_onnx_to_tensorrt(onnx_exporter, cfg)
+        package_trt_tokenizer(cfg.model_path, cfg.trt_model_path, cfg.trt_max_seq_len, role="embed")
         results["trt_path"] = str(cfg.trt_model_path)
         print(f"   TensorRT engine saved to: {cfg.trt_model_path}")
         print()
@@ -498,9 +511,7 @@ def main(cfg: ExportConfig | None = None) -> dict:
     """
     if cfg is None:
         # Called directly as script - parse config ourselves
-        config_path, cli_overrides = parse_config_and_overrides(
-            default_config=DEFAULT_CONFIG_PATH
-        )
+        config_path, cli_overrides = parse_config_and_overrides(default_config=DEFAULT_CONFIG_PATH)
 
         try:
             cfg = load_config(config_path, cli_overrides, ExportConfig)

@@ -51,6 +51,7 @@ from typing import Annotated, Literal
 from pydantic import BeforeValidator, ConfigDict, Field, model_validator
 
 from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, parse_config_and_overrides
+from nemotron.recipes._retrieval.trt_nim import is_trt_export, trt_nim_args
 
 STAGE_PATH = Path(__file__).parent
 DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.5.yaml"
@@ -280,7 +281,10 @@ def build_docker_command(cfg: DeployConfig) -> tuple[list[str], dict[str, str]]:
         cmd.extend(["-u", cfg.container_user])
     cmd.extend(["-p", f"{cfg.bind_address}:{cfg.host_port}:{cfg.container_port}"])
 
-    if cfg.model_dir is not None:
+    use_trt = cfg.backend == "nim" and cfg.model_dir is not None and is_trt_export(cfg.model_dir)
+    if use_trt:
+        cmd.extend(trt_nim_args(cfg.model_dir, cfg.container_model_path, role="rerank"))
+    elif cfg.model_dir is not None:
         cmd.extend(["-v", f"{cfg.model_dir.resolve()}:{cfg.container_model_path}:ro"])
 
     cache_dir = Path(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")))
@@ -301,6 +305,8 @@ def build_docker_command(cfg: DeployConfig) -> tuple[list[str], dict[str, str]]:
         if cfg.model_dir is not None:
             cmd.extend(["-e", f"NIM_CUSTOM_MODEL={cfg.container_model_path}"])
         cmd.append(cfg.nim_image)
+        if use_trt:
+            cmd.extend(["python3", "/opt/start_trt_nim.py", "rerank"])
     else:
         # The image's HOME is /root, but the recipe runs as the host UID.
         # Keep model/runtime caches writable without changing cache ownership.
@@ -434,10 +440,14 @@ def run_deploy(cfg: DeployConfig) -> dict:
             print(f"Error: incomplete consolidated checkpoint: {', '.join(missing)}", file=sys.stderr)
             sys.exit(1)
 
+    try:
+        docker_cmd, docker_env = build_docker_command(cfg)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        sys.exit(1)
     print("Stopping existing recipe-owned container (if any)...")
     stop_existing_container(cfg.container_name, cfg.replace_existing)
 
-    docker_cmd, docker_env = build_docker_command(cfg)
     print(f"Starting {cfg.backend} container...")
     print(f"   Command: {_format_command(docker_cmd)}")
     print()

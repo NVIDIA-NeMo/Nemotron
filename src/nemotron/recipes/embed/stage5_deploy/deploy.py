@@ -65,6 +65,7 @@ from typing import Annotated, Literal
 from pydantic import BeforeValidator, ConfigDict, Field, model_validator
 
 from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, parse_config_and_overrides
+from nemotron.recipes._retrieval.trt_nim import trt_nim_args
 
 STAGE_PATH = Path(__file__).parent
 DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.5.yaml"
@@ -307,10 +308,12 @@ def build_docker_command(cfg: DeployConfig) -> list[str]:
         if cfg.pipeline_id:
             cmd.extend(["-e", f"NIM_PIPELINE_ID={cfg.pipeline_id}"])
 
-    # Volume mounts
-    # Model directory
-    model_dir_abs = cfg.model_dir.resolve()
-    cmd.extend(["-v", f"{model_dir_abs}:{cfg.container_model_path}:ro"])
+    # Mount the artifact selected by the model profile.
+    use_trt = cfg.backend == "nim" and cfg.model_path_env == "NIM_CUSTOM_MODEL" and not cfg.use_onnx
+    if use_trt:
+        cmd.extend(trt_nim_args(cfg.model_dir, cfg.container_model_path, role="embed", max_length=cfg.max_seq_len))
+    else:
+        cmd.extend(["-v", f"{cfg.model_dir.resolve()}:{cfg.container_model_path}:ro"])
 
     # Cache directory (optional, uses host cache)
     cache_dir = os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache"))
@@ -327,6 +330,8 @@ def build_docker_command(cfg: DeployConfig) -> list[str]:
 
     # Container image
     cmd.append(cfg.container_image)
+    if use_trt:
+        cmd.extend(["python3", "/opt/start_trt_nim.py", "embed"])
 
     if cfg.backend == "vllm":
         cmd.extend(
@@ -477,12 +482,16 @@ def run_deploy(cfg: DeployConfig) -> dict:
             print(f"       - {error}")
         sys.exit(1)
 
+    try:
+        docker_cmd = build_docker_command(cfg)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        sys.exit(1)
+
     # Stop any existing container with same name
     print("📦 Stopping existing container (if any)...")
     stop_existing_container(cfg.container_name)
 
-    # Build Docker command
-    docker_cmd = build_docker_command(cfg)
     docker_env = build_docker_environment(cfg)
     print("📦 Starting embedding service container...")
     print(f"   Command: {' '.join(docker_cmd)}")

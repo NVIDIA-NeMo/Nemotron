@@ -636,10 +636,29 @@ check lengths. Older datasets without this metadata remain usable. Check
 `generation_result.json` for the effective settings and chunk statistics.
 
 Longer sequences can increase GPU memory use. Reduce batch sizes as needed.
-TensorRT export stays disabled by default. If enabled, set `trt_max_seq_len`
-to cover the largest formatted input and check the endpoint's `max_seq_len`
-and its handling of overlength inputs. The text embedding engine defaults to
-512 and the Llama reranking engine to 1,024.
+
+### Optional Llama TensorRT deployment
+
+The default Llama export produces ONNX with selectable embedding dimensions.
+When you enable TensorRT, Stage 4 uses fixed full-width embeddings (2,048
+dimensions) to avoid dynamic output allocation failures in Triton. Leave
+`use_dimension_arg=null` for this automatic selection.
+
+```bash
+nemotron embed export -c llama export_to_trt=true trt_max_seq_len=512
+nemotron embed deploy -c llama use_onnx=false model_dir=./output/embed/stage4_export/tensorrt
+```
+
+Set `trt_max_seq_len` to cover the largest formatted input, including the
+prefix and special tokens. Use a multiple of 64 because the pinned embedding
+NIM pads batches to that boundary. Stage 4 saves a copy of the checkpoint tokenizer
+with this limit. Keep `model.plan`, `tokenizer/` and `nim_profile.json` together
+when moving the export. Re-export older standalone plans before using Stage 5.
+
+Stage 5 verifies the checksums and configures the pinned Retriever NIM to
+use the exported tokenizer. Leave `max_seq_len` unset or match the export.
+To change the limit, rebuild the engine. With `truncate=NONE`, the endpoint
+rejects overlength inputs. Use `truncate=END` to allow explicit truncation.
 
 ## CLI Commands
 

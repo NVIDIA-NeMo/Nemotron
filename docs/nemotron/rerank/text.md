@@ -24,8 +24,9 @@ passage. Training and evaluation allow 1,024 tokens for the formatted pair.
 Two 512-token inputs plus the template can exceed that limit. For 1,024-token
 passages, raise mining `passage_max_length` and size both `rerank_max_length`
 and evaluation `max_length` for the full pair. TensorRT export stays off by
-default. When enabled, align `trt_max_seq_len` (default 1,024) and the serving
-endpoint with the combined limit.
+default. When enabled, set `trt_max_seq_len` (default 1,024) for the full
+query, passage, template and special tokens. Stage 5 uses that same limit
+for the [deployed TensorRT model](#deploy).
 
 ## Overview
 
@@ -606,11 +607,20 @@ nemotron rerank export -c llama model_path=/path/to/checkpoint
 # Export to ONNX only (skip TensorRT)
 nemotron rerank export -c llama export_to_trt=false
 
+# Export a TensorRT engine for formatted pairs of up to 1,024 tokens
+nemotron rerank export -c llama export_to_trt=true trt_max_seq_len=1024
+
 # Export with FP8 quantization
 nemotron rerank export -c llama quant_cfg=fp8
 ```
 
 ### Deploy
+
+For TensorRT, keep `model.plan`, `tokenizer/` and `nim_profile.json` together.
+Stage 5 checks their consistency and points the pinned Retriever NIM at the
+tokenizer saved by Stage 4. Re-export older standalone plans or rebuild to
+change the length limit. The ranking endpoint rejects overlength pairs with
+`truncate=NONE`. Use `truncate=END` to allow truncation.
 
 ```bash
 # Deploy the Stage 4 ONNX export in background (detached mode)
