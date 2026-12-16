@@ -39,6 +39,7 @@ from nemo_runspec.env import parse_env
 from nemo_runspec.execution import build_env_vars
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemo_runspec.recipe_typer import RecipeMeta
+from nemotron.recipes.embed.stage0_sdg.chunking import describe_chunking
 from nemotron.recipes.embed.stage0_sdg.data_prep import SDGConfig
 
 SCRIPT_PATH = "src/nemotron/recipes/embed/stage0_sdg/data_prep.py"
@@ -163,6 +164,7 @@ def _execute_sdg(cfg: RecipeConfig, *, experiment=None):
     display_job_config(job_config, for_remote=False)  # code packager: always False
 
     if cfg.dry_run:
+        typer.echo("Text preparation  " + describe_chunking(OmegaConf.to_container(train_config, resolve=True)))
         return
 
     # 2. Save configs and prepare execution

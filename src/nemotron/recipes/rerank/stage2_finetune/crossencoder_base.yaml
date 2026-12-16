@@ -59,7 +59,7 @@ dataset:
 dataloader:
   collate_fn:
     _target_: nemo_automodel.components.datasets.llm.CrossEncoderCollator
-    rerank_max_length: 512
+    rerank_max_length: 1024
     prompt_template: "question:{query} \n \n passage:{passage}"
     pad_to_multiple_of: 8
   shuffle: true

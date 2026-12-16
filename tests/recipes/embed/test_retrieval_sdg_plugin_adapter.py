@@ -52,10 +52,18 @@ def test_generation_fields_have_explicit_ownership() -> None:
         "reasoning_counts",
         "resume",
         "sentences_per_chunk",
+        "chunk_strategy",
+        "max_tokens_per_chunk",
+        "tokenizer",
+        "reserved_tokens",
+        "split_oversized_sentences",
+        "passage_prefix",
         "similarity_threshold",
     }
     recipe_fields = {
         "sdg_workflow",
+        "mining_model",
+        "text_chunking",
         "contexts_file",
         "sdg_max_units_per_context",
         "sdg_batch_size",

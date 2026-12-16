@@ -9,6 +9,7 @@
 #   nemotron embed deploy -c llama
 #   nemotron embed deploy -c llama detach=true
 #   nemotron embed deploy -c llama model_dir=/path/to/onnx
+#   nemotron embed deploy -c llama use_onnx=false model_dir=./output/embed/stage4_export/tensorrt
 #
 # Test the deployed service:
 #   curl -X POST http://localhost:8000/v1/embeddings \
@@ -39,7 +40,7 @@ expected_model_fingerprint: null
 # Container internal paths
 container_model_path: /opt/nim/custom_model
 container_cache_path: /opt/nim/.cache
-max_seq_len: null
+max_seq_len: null  # TensorRT uses the limit saved by Stage 4.
 pipeline_id: null
 
 # Network settings

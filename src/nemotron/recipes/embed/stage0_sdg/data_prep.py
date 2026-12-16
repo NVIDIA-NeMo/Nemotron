@@ -60,6 +60,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, parse_config_and_overrides
+from nemotron.recipes.embed.stage0_sdg.chunking import resolve_chunk_settings
 
 STAGE_PATH = Path(__file__).parent
 DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.5.yaml"
@@ -84,6 +85,15 @@ class SourceDirectorySettings(BaseModel):
 
     path: Path = Field(description="Directory containing source text files and standalone images.")
 
+    chunk_strategy: Literal["hierarchical", "sentences", "none"] = "hierarchical"
+    text_chunking: Literal["sentences", "none"] | None = None
+    max_tokens_per_chunk: int | None = Field(default=1024, gt=0)
+    sentences_per_chunk: int | None = Field(default=None, gt=0)
+    tokenizer: str = Field(default="auto", min_length=1)
+    reserved_tokens: int = Field(default=0, ge=0)
+    split_oversized_sentences: bool = True
+    passage_prefix: str | None = None
+
     @field_validator("path", mode="before")
     @classmethod
     def _require_path(cls, value: Any) -> Any:
@@ -104,17 +114,18 @@ class SDGConfig(RecipeSettings):
     @classmethod
     def resolve_model_defaults(cls, values: Any) -> Any:
         """Resolve multimodal roles before validation or CLI config persistence."""
-        if not isinstance(values, dict) or values.get("sdg_workflow") != "multimodal":
+        if not isinstance(values, dict):
+            return values
+        if isinstance(values.get("source_directory"), SourceDirectorySettings):
+            values = {**values, "source_directory": values["source_directory"].model_dump(exclude_unset=True)}
+        values = resolve_chunk_settings(values)
+        if values.get("sdg_workflow") != "multimodal":
             return values
         values = dict(values)
         if values.get("sdg_generator_model") is None:
-            values["sdg_generator_model"] = os.environ.get(
-                "NEMOTRON_3_5_SDG_GENERATOR_MODEL", _MULTIMODAL_SDG_MODEL
-            )
+            values["sdg_generator_model"] = os.environ.get("NEMOTRON_3_5_SDG_GENERATOR_MODEL", _MULTIMODAL_SDG_MODEL)
         if values.get("sdg_judge_model") is None:
-            values["sdg_judge_model"] = os.environ.get(
-                "NEMOTRON_3_5_SDG_JUDGE_MODEL", _MULTIMODAL_SDG_MODEL
-            )
+            values["sdg_judge_model"] = os.environ.get("NEMOTRON_3_5_SDG_JUDGE_MODEL", _MULTIMODAL_SDG_MODEL)
         return values
 
     artifact_root: Path = Field(
@@ -203,7 +214,17 @@ class SDGConfig(RecipeSettings):
     min_text_length: int = Field(
         default=50, ge=0, description="Minimum text length (characters) for documents to include."
     )
-    sentences_per_chunk: int = Field(default=5, gt=0, description="Number of sentences per chunk for text splitting.")
+    mining_model: str | None = Field(
+        default=None, min_length=1, description="Embedding checkpoint for tokenizer=auto."
+    )
+    chunk_strategy: Literal["hierarchical", "sentences", "none"] = "hierarchical"
+    text_chunking: Literal["sentences", "none"] | None = None
+    max_tokens_per_chunk: int | None = Field(default=512, gt=0)
+    sentences_per_chunk: int | None = Field(default=None, gt=0)
+    tokenizer: str = Field(default="auto", min_length=1)
+    reserved_tokens: int = Field(default=0, ge=0)
+    split_oversized_sentences: bool = True
+    passage_prefix: str | None = "passage: "
     num_sections: int = Field(default=1, gt=0, description="Number of sections to divide chunks into.")
     num_files: int | None = Field(
         default=None, gt=0, description="Maximum number of files to process. None means process all files."
@@ -242,6 +263,13 @@ class SDGConfig(RecipeSettings):
 
     @model_validator(mode="after")
     def _check_hops_order(self):
+        if self.sdg_workflow == "text_qa":
+            if self.max_tokens_per_chunk is None and (self.reserved_tokens or self.split_oversized_sentences):
+                raise ValueError("reserved_tokens and split_oversized_sentences require max_tokens_per_chunk")
+            if self.max_tokens_per_chunk is not None and self.reserved_tokens >= self.max_tokens_per_chunk:
+                raise ValueError("reserved_tokens must be less than max_tokens_per_chunk")
+            if self.chunk_strategy == "none" and self.split_oversized_sentences:
+                raise ValueError("whole-file mode cannot split oversized sentences")
         if self.min_hops > self.max_hops:
             raise ValueError(f"min_hops ({self.min_hops}) must be <= max_hops ({self.max_hops})")
         if self.export_train_ratio + self.export_validation_ratio > 1:
@@ -532,6 +560,7 @@ def run_sdg(cfg: SDGConfig) -> Path:
     Returns:
         Exact JSONL output path, or the configured output directory for preview.
     """
+    from nemotron.recipes._retrieval.chunking import read_preparation
     from nemotron.recipes.embed.sdg_manifest import write_generation_manifest
     from nemotron.recipes.embed.stage0_sdg.plugin_adapter import execute_generation
 
@@ -649,6 +678,7 @@ def run_sdg(cfg: SDGConfig) -> Path:
         output_dir=output_dir,
         output_path=result.output_path,
         dataset_name=result.dataset_name,
+        preparation=read_preparation(getattr(result, "provenance_path", None)),
     )
 
     print("\nSynthetic data generation complete!")

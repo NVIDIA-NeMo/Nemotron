@@ -535,6 +535,16 @@ def run_finetune(cfg: FinetuneConfig) -> Path:
         Path to final checkpoint directory.
     """
     # Validate inputs
+    from nemotron.recipes._retrieval.chunking import preparation_for, warn_chunk_limits
+
+    warn_chunk_limits(
+        preparation_for(cfg.train_data_path),
+        stage="Stage 2 embed training",
+        tokenizer=cfg.base_model,
+        setting="passage_max_length",
+        limit=cfg.passage_max_length,
+        pair=False,
+    )
     if not cfg.train_data_path.exists():
         print(f"Error: Training data not found: {cfg.train_data_path}", file=sys.stderr)
         print("       Please run stage1_data_prep first.", file=sys.stderr)

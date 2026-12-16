@@ -15,8 +15,7 @@ generation and multimodal generation use different source formats.
 | `nemotron-3` or `llama` | `text_qa` | `corpus_dir`: local directory or supported `hf://` text corpus | Generated QA JSONL, then text QA conversion |
 | `nemotron-3.5` | `multimodal` | `source_directory.path`: local text/image directory, or `sources_file`: explicit source JSONL | Portable retrieval bundle with queries, relevance labels, and text/image views |
 
-Text QA still scans and sentence-chunks text files through the producer's
-package-root API. Follow the [text data workflow](text.md) for that path.
+Text QA defaults to 512-token hierarchical packing. Follow the [text data workflow](text.md) for that path.
 
 For multimodal generation, set exactly one of `source_directory.path` or
 `sources_file`. Use directory input for independent text and image files. Use
@@ -48,25 +47,42 @@ Directory settings use the `source_directory` prefix, as shown below.
 | `source_directory.file_pattern` | `"*"` | Case-sensitive basename glob |
 | `source_directory.file_extensions` | `.txt`, `.md`, `.markdown`, `.png`, `.jpg`, `.jpeg`, `.webp` | Restrict discovery to a subset of supported extensions; matching ignores extension case |
 | `source_directory.num_files` | `null` | Limit files after filtering and sorting |
-| `source_directory.text_chunking` | `sentences` | Pack complete sentences into units; `none` preserves each text file as one unit |
+| `source_directory.chunk_strategy` | `hierarchical` | Prefer paragraphs, then sentences, then token boundaries. Also accepts `sentences` and `none`. |
+| `source_directory.passage_prefix` | `null` | Inherit the checkpoint document prompt for token counting. An empty string disables the prefix. |
 | `source_directory.max_tokens_per_chunk` | `1024` | Token cap for text units; `null` disables it |
-| `source_directory.tokenizer` | `nvidia/Nemotron-3.5-Embed-1B-BF16` | Hugging Face model ID or saved local fast-tokenizer directory for token counting |
-| `source_directory.sentences_per_chunk` | `null` | Optional sentence-count cap in sentence mode |
-| `source_directory.reserved_tokens` | `0` | Allowance for prefixes or other tokens absent from the tokenizer count |
-| `source_directory.split_oversized_sentences` | `false` | Explicitly allow splitting a sentence that exceeds the token cap |
+| `source_directory.tokenizer` | `auto` | Hugging Face model ID or saved local fast-tokenizer directory for token counting |
+| `source_directory.sentences_per_chunk` | `null` | Optional sentence-count cap for either packing strategy |
+| `source_directory.reserved_tokens` | `0` | Allowance for additional overhead |
+| `source_directory.split_oversized_sentences` | `true` | Allow splitting a sentence that exceeds the token cap |
 | `source_directory.language` | `source` | Label prepared units; does not select a sentence tokenizer |
 
-Sentence mode uses the shared Text QA sentence splitter and joins consecutive
-sentences with spaces, without overlap. Counts include configured special tokens
-and `reserved_tokens`. If both caps are set, a chunk closes before the next
-sentence would exceed either limit. A sentence that alone exceeds the token cap
-fails by default. Whole-file mode preserves internal formatting, but still
-applies the token cap. Generator request limits are separate.
+The [same hierarchical algorithm](text.md#sequence-length) applies to
+text-only and mixed directories in the 3.5 profile. The default budget is
+1,024 tokens in both cases. The recipe selects the mining checkpoint
+(`nvidia/Nemotron-3.5-Embed-1B-BF16` by default). With a null prefix,
+the producer reads `prompts.document` in `config_sentence_transformers.json`.
+The released 1B and 8B checkpoints specify `passage: `. The budget counts
+this prefix and special tokens once. The saved passage contains only source text.
+A file in `none` mode must fit the configured cap. Generator limits are separate.
+
+Existing `text_chunking: sentences` and `text_chunking: none` settings are
+accepted. Conflicting strategy names fail validation. To reproduce the prior
+directory policy, including its raw-text counting, set the following options.
+
+```yaml
+source_directory:
+  path: ./documents
+  chunk_strategy: sentences
+  max_tokens_per_chunk: 1024
+  sentences_per_chunk: null
+  passage_prefix: ""
+  split_oversized_sentences: false
+```
 
 Tokenizer assets and missing NLTK sentence-tokenizer resources download on first
 use. Model weights are not loaded for directory preparation. For offline setup,
 custom token budgets, or section-aware preparation, refer to the
-[pinned directory reference](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/data-designer-retrieval-sdg/v0.3.0/plugins/data-designer-retrieval-sdg/docs/multimodal-reference.md#directory-input).
+[pinned directory reference](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/dfc874bbbee0e2c19813218c66751ab92b79dc93/plugins/data-designer-retrieval-sdg/docs/multimodal-reference.md#directory-input).
 
 Files are sorted by relative path. Each text file is one document with numbered
 chunk IDs; each image is a separate document with one image unit. Matching
@@ -215,7 +231,7 @@ query assignments must match the exported queries. Portable SDG handoffs
 require this grouped-query protocol.
 
 Other producers must implement the same checksummed, grouped-query bundle
-contract. Refer to the [pinned producer reference](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/data-designer-retrieval-sdg/v0.3.0/plugins/data-designer-retrieval-sdg/docs/multimodal-reference.md)
+contract. Refer to the [pinned producer reference](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/dfc874bbbee0e2c19813218c66751ab92b79dc93/plugins/data-designer-retrieval-sdg/docs/multimodal-reference.md)
 for its schema and export layout.
 
 ## Validate an Export

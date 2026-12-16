@@ -54,8 +54,11 @@ output_dir: ${artifact_root}/stage0_sdg
 # Minimum text length (characters) for documents to include
 min_text_length: 50
 
-# Number of sentences per chunk for text splitting
-sentences_per_chunk: 5
+# Stage 0 resolves hierarchical packing at 512 tokens after applying overrides.
+# Set sentences_per_chunk alone to reproduce uncapped sentence grouping.
+mining_model: nvidia/Nemotron-3-Embed-1B-BF16
+tokenizer: auto
+passage_prefix: "passage: "
 
 # Number of sections to divide chunks into
 num_sections: 1

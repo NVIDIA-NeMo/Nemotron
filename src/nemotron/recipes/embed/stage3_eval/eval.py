@@ -900,12 +900,21 @@ def run_eval(cfg: EvalConfig) -> dict:
     # Trust remote code for HuggingFace models (e.g. nvidia/llama-nemotron-embed)
     # to avoid interactive prompts during evaluation.
     os.environ.setdefault("HF_HUB_TRUST_REMOTE_CODE", "1")
+    from nemotron.recipes._retrieval.chunking import preparation_for, warn_chunk_limits
+
+    metadata = preparation_for(cfg.eval_data_path, manifest=cfg.sdg_input_path)
+    native = cfg.model_family == "nemotron_3_5"
+    warn_chunk_limits(
+        metadata,
+        stage="Stage 3 embed evaluation",
+        tokenizer=cfg.base_model,
+        setting="passage_max_length" if native else "max_length",
+        limit=cfg.passage_max_length if native else cfg.max_length,
+    )
     if cfg.sdg_input_path is not None:
         from nemotron.recipes.embed.sdg_manifest import resolve_portable_evaluation_input
 
-        evaluation_dir, image_root = resolve_portable_evaluation_input(
-            cfg.sdg_input_path, cfg.retrieval_view
-        )
+        evaluation_dir, image_root = resolve_portable_evaluation_input(cfg.sdg_input_path, cfg.retrieval_view)
         cfg = cfg.model_copy(update={"eval_data_path": evaluation_dir, "image_root": image_root})
 
     print("📊 Embedding Model Evaluation")

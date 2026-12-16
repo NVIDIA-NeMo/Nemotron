@@ -8,6 +8,9 @@ run:
 artifact_root: ./output/embed/nemotron-3.5
 corpus_id: multimodal_retrieval
 sources_file: null
+# Directory text defaults to hierarchical packing at 1024 tokens.
+# source_directory.tokenizer=auto uses the miner and passage_prefix=null inherits its prompt.
+mining_model: ${oc.env:NEMOTRON_3_5_EMBED_MODEL,nvidia/Nemotron-3.5-Embed-1B-BF16}
 source_directory: null
 sdg_workflow: multimodal
 contexts_file: null

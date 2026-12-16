@@ -153,7 +153,7 @@ class EvalConfig(RecipeSettings):
             "processes longer sequences."
         ),
     )
-    max_length: int = Field(default=512, gt=0, description="Maximum sequence length.")
+    max_length: int = Field(default=1024, gt=0, description="Maximum sequence length.")
     corpus_chunk_size: int = Field(default=50000, gt=0, description="Chunk size for corpus encoding.")
 
     # Retrieval model settings
@@ -385,7 +385,7 @@ def evaluate_reranker(
     first_stage_results: dict,
     top_k: int = 100,
     batch_size: int = 128,
-    max_length: int = 512,
+    max_length: int = 1024,
     k_values: list[int] | None = None,
     prompt_template: str | None = None,
     trust_remote_code: bool = True,
@@ -669,6 +669,26 @@ def run_eval(cfg: EvalConfig) -> dict:
     Returns:
         Dictionary with evaluation results.
     """
+    from nemotron.recipes._retrieval.chunking import preparation_for, warn_chunk_limits
+
+    metadata = preparation_for(cfg.eval_data_path, manifest=cfg.sdg_input_path)
+    warn_chunk_limits(
+        metadata,
+        stage="Stage 3 rerank evaluation",
+        tokenizer=cfg.base_model,
+        setting="max_length",
+        limit=cfg.max_length,
+        pair=True,
+    )
+    if cfg.model_family == "nemotron_3_5":
+        warn_chunk_limits(
+            metadata,
+            stage="Stage 3 rerank retrieval",
+            tokenizer=cfg.retrieval_model,
+            model_setting="retrieval_model",
+            setting="retrieval_passage_max_length",
+            limit=cfg.retrieval_passage_max_length,
+        )
     if cfg.sdg_input_path is not None:
         from nemotron.recipes.embed.sdg_manifest import resolve_portable_evaluation_input
 

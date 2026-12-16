@@ -59,6 +59,7 @@ from typing import Any, Literal
 from pydantic import ConfigDict, Field, model_validator
 
 from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, parse_config_and_overrides
+from nemotron.recipes._retrieval.trt_nim import package_trt_tokenizer
 
 STAGE_PATH = Path(__file__).parent
 DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "llama.yaml"
@@ -127,7 +128,7 @@ class ExportConfig(RecipeSettings):
     trt_max_batch: int = Field(default=64, gt=0, description="Maximum batch size for TensorRT optimization.")
     trt_min_seq_len: int = Field(default=3, gt=0, description="Minimum sequence length for TensorRT optimization.")
     trt_opt_seq_len: int = Field(default=256, gt=0, description="Optimal sequence length for TensorRT optimization.")
-    trt_max_seq_len: int = Field(default=512, gt=0, description="Maximum sequence length for TensorRT optimization.")
+    trt_max_seq_len: int = Field(default=1024, gt=0, description="Maximum sequence length for TensorRT optimization.")
 
     @model_validator(mode="after")
     def _check_trt_profile_order(self):
@@ -432,6 +433,7 @@ def run_export(cfg: ExportConfig) -> dict:
     if cfg.export_to_trt:
         print("Exporting to TensorRT...")
         export_onnx_to_tensorrt(onnx_exporter, cfg)
+        package_trt_tokenizer(cfg.model_path, cfg.trt_model_path, cfg.trt_max_seq_len, role="rerank")
         results["trt_path"] = str(cfg.trt_model_path)
         print(f"   TensorRT engine saved to: {cfg.trt_model_path}")
         print()

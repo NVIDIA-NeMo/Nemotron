@@ -43,7 +43,7 @@ top_k: 100
 # Encoding settings
 batch_size: 128
 retrieval_batch_size: 32
-max_length: 512
+max_length: 1024
 corpus_chunk_size: 50000
 
 # Retrieval model settings

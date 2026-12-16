@@ -19,6 +19,7 @@ def write_generation_manifest(
     output_path: Path,
     dataset_name: str,
     portable_bundle: Path | None = None,
+    preparation: dict | None = None,
 ) -> Path:
     """Atomically publish the exact output of a successful generation run."""
     output_dir = output_dir.resolve()
@@ -39,6 +40,10 @@ def write_generation_manifest(
         "dataset_name": dataset_name,
         "output_path": stored_output,
     }
+    if preparation:
+        for key in ("source_preparation", "chunk_statistics"):
+            if key in preparation:
+                payload[key] = preparation[key]
     if portable_bundle is not None:
         bundle_manifest = portable_bundle.resolve() / "run_manifest.json"
         if not bundle_manifest.is_file():

@@ -53,7 +53,13 @@ def test_text_profiles_read_directories_and_convert_public_generation_output(tmp
     from data_designer.engine.secret_resolver import PlaintextResolver
     from data_designer_retrieval_sdg.text_qa import generation
     from data_designer_retrieval_sdg.text_qa.seed_reader import DocumentChunkerSeedReader
+    from tokenizers import Tokenizer, models, pre_tokenizers
+    from transformers import PreTrainedTokenizerFast
 
+    checkpoint = tmp_path / "tokenizer"
+    encoder = Tokenizer(models.WordLevel(vocab={"[UNK]": 0}, unk_token="[UNK]"))
+    encoder.pre_tokenizer = pre_tokenizers.WhitespaceSplit()
+    PreTrainedTokenizerFast(tokenizer_object=encoder).save_pretrained(checkpoint)
     corpus = tmp_path / "corpus"
     (corpus / "nested").mkdir(parents=True)
     for index in range(10):
@@ -87,12 +93,21 @@ def test_text_profiles_read_directories_and_convert_public_generation_output(tmp
     monkeypatch.setattr(generation.DataDesigner, "create", create_fixture)
     cfg = load_pydantic_config(
         STAGE_PATH / f"config/{profile}.yaml",
-        [f"artifact_root={tmp_path / 'run'}", f"corpus_dir={corpus}", "dataset_name=text-regression"],
+        [
+            f"artifact_root={tmp_path / 'run'}",
+            f"corpus_dir={corpus}",
+            f"tokenizer={checkpoint}",
+            "dataset_name=text-regression",
+        ],
         SDGConfig,
     )
     assert cfg.sdg_workflow == "text_qa"
     generated = run_sdg(cfg)
     handoff = cfg.output_dir / "generation_result.json"
+    metadata = json.loads(handoff.read_text())
+    assert metadata["source_preparation"]["passage_prefix"] == "passage: "
+    assert metadata["source_preparation"]["max_tokens_per_chunk"] == 512
+    assert metadata["chunk_statistics"]["measured_chunks"] == 10
     assert resolve_generation_input(handoff) == generated.resolve()
     assert "nested/device-9.md" in seen["source_ids"]
     assert "ignored.bin" not in seen["source_ids"]
