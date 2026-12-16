@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from click import unstyle
 from omegaconf import OmegaConf
 from typer.testing import CliRunner
 
@@ -167,7 +168,7 @@ class TestRerankDryRun:
     def test_text_qa_overrides_require_llama(self, monkeypatch, override):
         result = invoke_rerank(monkeypatch, "run", "-d", override)
         assert result.exit_code != 0
-        assert "-c llama" in result.output
+        assert "-c llama" in unstyle(result.output)
         result = invoke_rerank(monkeypatch, "run", "-c", "llama", "-d", override)
         assert result.exit_code == 0, result.output
         assert override.split(".", 1)[1] in result.output
@@ -187,7 +188,7 @@ class TestRerankDryRun:
     def test_standalone_sdg_rejects_text_qa_overrides(self, monkeypatch):
         result = invoke_rerank(monkeypatch, "sdg", "-d", "num_pairs=42")
         assert result.exit_code != 0
-        assert "-c llama" in result.output
+        assert "-c llama" in unstyle(result.output)
 
     def test_excluded_stage_override_is_rejected(self, monkeypatch):
         result = invoke_rerank(monkeypatch, "run", "--from", "finetune", "-d", "prep.retrieval_view=text")
