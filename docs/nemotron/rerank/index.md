@@ -11,14 +11,13 @@ The two profiles use different data preparation and deployment paths:
 
 | Model | Profile | Input | Start Here |
 | --- | --- | --- | --- |
-| Nemotron 3.5 Rerank 1B (default) or [8B](multimodal.md#fine-tune-rerank-8b) | `nemotron-3.5` | Text-only, image-only, or paired documents prepared by the embedding recipe | [Nemotron 3.5 workflow](multimodal.md) |
+| Nemotron 3.5 Rerank 1B (default) or [8B](multimodal.md#fine-tune-rerank-8b) | `nemotron-3.5` | Text-only, image-only, or paired documents | [Nemotron 3.5 workflow](multimodal.md) |
 | Llama Nemotron Rerank 1B v2 | `llama` | Text | [Fine-tune rerankers on text data](text.md) |
 
-Omitting `-c` selects `nemotron-3.5`. Prepare data with the embedding workflow,
-then preview training and evaluation with `nemotron rerank run -d`. Pass the
-prepared data paths and use a separate reranker `artifact_root`. Run
-`nemotron rerank deploy` separately to serve the checkpoint through vLLM.
-Nemotron 3.5 has no export stage.
+Omitting `-c` selects `nemotron-3.5`. The [quick start](multimodal.md#quick-start)
+runs synthetic data generation (SDG), preparation, fine-tuning, and evaluation.
+Use `--from finetune` with prepared inputs to skip generation and mining.
+Deploy the checkpoint separately through vLLM without an export stage.
 
 The Llama workflow (`-c llama`) includes text generation, preparation, training,
 evaluation, ONNX/TensorRT export, and NIM deployment.

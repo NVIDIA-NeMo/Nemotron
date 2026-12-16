@@ -32,19 +32,18 @@ Use reranker fine-tuning when relevant documents are already in the candidate se
 
 ## Nemotron 3.5 Workflow
 
-For `nvidia/Nemotron-3.5-Rerank-8B-BF16`, use `nemotron-3.5` with `finetune`,
-`eval`, and `deploy`. The Nemotron 3.5 embedding SDG and preparation stages
-produce the shared inputs from a text/image directory or explicit source records.
-Supply the mined, unrolled
-training data through `train_data_path` and retain the corpus at the relative
-location recorded in that JSON. Select a separate rerank `artifact_root`.
-Carry that root through `finetune`, `eval`, and `deploy`. It defaults to
-`output/rerank/nemotron-3.5` and derives the Stage 2 checkpoint, Stage 3 output,
-and Stage 5 model paths. Input paths remain explicit. Per-stage
-`checkpoint_dir`, `finetuned_model_path`, `output_dir`, and `model_dir`
-overrides take priority.
-Omitting `-c` selects `nemotron-3.5`. The default `rerank run` starts at
-`finetune` and ends at `eval`. Skip export and deploy separately with vLLM.
+Omitting `-c` selects `nemotron-3.5` with Rerank 1B. Preview generation,
+preparation, training, and evaluation locally with
+`uv run nemotron rerank run -d sdg.source_directory.path=./documents`.
+For source records, use `sdg.sources_file=./sources.jsonl` instead.
+Text QA options such as `sdg.num_pairs` require `-c llama`.
+
+The pipeline reuses embedding SDG and mining, passes the mined training file to
+fine-tuning, and uses the original manifest and retrieval view for evaluation.
+Keep a separate rerank `artifact_root` (default `output/rerank/nemotron-3.5`).
+Skip export and deploy separately with vLLM. For prepared inputs use
+`--from finetune` with explicit training and evaluation paths, or run the
+individual stages below. Keep the corpus with the training JSON.
 
 Preview the training handoff from the execution checkout. Replace the example run
 directories with the prepared embedding run and a separate reranker output:

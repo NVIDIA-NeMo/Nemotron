@@ -16,7 +16,7 @@
 
 Contains the rerank command group with subcommands for cross-encoder
 reranking model fine-tuning workflow:
-- sdg: Generate synthetic Q&A pairs from documents
+- sdg: Generate queries from text and image sources
 - prep: Prepare training data (convert, mine, unroll)
 - finetune: Fine-tune the cross-encoder reranking model
 - eval: Evaluate models on reranking metrics
@@ -61,7 +61,7 @@ def info() -> None:
     console.print("  Fine-tune cross-encoder reranking models for domain-adapted re-ranking.")
     console.print()
     console.print("[bold]Workflow Stages:[/bold]")
-    console.print("  0. [cyan]sdg[/]      - Generate synthetic Q&A pairs from documents")
+    console.print("  0. [cyan]sdg[/]      - Generate queries from text and image sources")
     console.print("  1. [cyan]prep[/]     - Prepare training data (convert, mine, unroll)")
     console.print("  2. [cyan]finetune[/] - Fine-tune the cross-encoder reranking model")
     console.print("  3. [cyan]eval[/]     - Evaluate base vs fine-tuned rerankers")
@@ -76,7 +76,7 @@ def info() -> None:
     console.print("[bold]Model Profiles:[/bold]")
     console.print("  - llama: nvidia/llama-nemotron-rerank-1b-v2 (text QA workflow)")
     console.print("  - nemotron-3.5 (default): nvidia/Nemotron-3.5-Rerank-1B-BF16 (text and images)")
-    console.print("  Nemotron 3.5 reuses embedding data, then runs finetune, eval, and deploy.")
+    console.print("  Run SDG through eval by default. Use --from finetune for prepared data.")
     console.print("  Evaluation uses the top 50 from the matching base Embed model (1B or 8B).")
     console.print("  Guides: docs/nemotron/rerank/index.md")
 

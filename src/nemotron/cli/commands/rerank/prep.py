@@ -37,7 +37,9 @@ from nemo_runspec.env import parse_env
 from nemo_runspec.execution import build_env_vars
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemo_runspec.recipe_typer import RecipeMeta
-from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_stage_config
+from nemotron.cli.commands._retrieval import DEFAULT_PROFILE
+from nemotron.cli.commands.embed.prep import _execute_uv_local
+from nemotron.cli.commands.rerank._data import validate_data_overrides
 from nemotron.recipes.embed.stage1_data_prep.data_prep import DataPrepConfig
 
 # Use embed's script but rerank's config directory
@@ -59,8 +61,11 @@ META = RecipeMeta(
 
 def _execute_prep(cfg: RecipeConfig, *, experiment=None):
     """Execute data prep with rerank output paths."""
-    validate_stage_config(META, cfg.config)
+    if (cfg.config or DEFAULT_PROFILE) == "nemotron-3.5":
+        validate_data_overrides("prep", cfg.dotlist)
     train_config = parse_config(cfg.ctx, RERANK_CONFIG_DIR, META.default_config)
+    if train_config.get("model_family") == "nemotron_3_5" and cfg.mode != "local":
+        raise typer.BadParameter("Nemotron 3.5 prep requires local execution.")
     env = parse_env(cfg.ctx)
 
     script_path = SCRIPT_PATH if cfg.mode == "local" else SCRIPT_REMOTE
@@ -107,17 +112,6 @@ def _execute_prep(cfg: RecipeConfig, *, experiment=None):
             force_squash=cfg.force_squash,
             experiment=experiment,
         )
-
-
-def _execute_uv_local(train_path: Path, passthrough: list[str]) -> None:
-    """Execute data prep locally via UV isolated environment."""
-    from nemo_runspec.execution import execute_uv_local_from_spec
-
-    execute_uv_local_from_spec(
-        spec=SPEC,
-        train_path=train_path,
-        passthrough=passthrough,
-    )
 
 
 def _execute_remote(

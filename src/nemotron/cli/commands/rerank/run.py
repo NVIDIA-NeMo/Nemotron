@@ -20,12 +20,16 @@ import shutil
 import subprocess
 import sys
 from importlib import import_module
+from pathlib import Path
 
 import typer
+from omegaconf import DictConfig
 
 from nemo_runspec.cli_context import GlobalContext
+from nemo_runspec.config import parse_config
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_stage_config
+from nemotron.cli.commands.rerank._data import validate_data_overrides
 
 # Stage order defines the DAG
 STAGE_ORDER = ["sdg", "prep", "finetune", "eval", "export", "deploy"]
@@ -85,6 +89,31 @@ def _split_stage_overrides(dotlist: list[str]) -> tuple[dict[str, list[str]], li
             global_overrides.append(item)
 
     return stage_overrides, global_overrides
+
+
+def _connect_data_stages(stages: list[str], overrides: dict[str, list[str]], global_overrides: list[str]) -> None:
+    """Pass the actual 3.5 outputs to later stages, respecting explicit input paths."""
+
+    def config_for(stage: str) -> DictConfig:
+        meta = import_module(STAGE_MODULES[stage]).META
+        ctx = GlobalContext(config="nemotron-3.5", dotlist=global_overrides + overrides.get(stage, []))
+        return parse_config(ctx, Path(meta.config_dir), meta.default_config)
+
+    def supply(stage: str, key: str, value: str | Path) -> None:
+        if not any(arg.startswith(f"{key}=") for arg in global_overrides + overrides.get(stage, [])):
+            overrides.setdefault(stage, []).append(f"{key}={value}")
+
+    if "sdg" in stages:
+        supply("prep", "sdg_input_path", Path(config_for("sdg").output_dir) / "generation_result.json")
+    prep = config_for("prep")
+    if "finetune" in stages:
+        supply("finetune", "train_data_path", Path(prep.output_dir) / "train_mined.automodel_unrolled.json")
+    # The portable evaluation split and images live in the original SDG bundle.
+    eval_args = global_overrides + overrides.get("eval", [])
+    if "eval" in stages and prep.sdg_input_path and prep.retrieval_view:
+        if not any(arg.startswith(("eval_data_path=", "sdg_input_path=null")) for arg in eval_args):
+            supply("eval", "sdg_input_path", prep.sdg_input_path)
+            supply("eval", "retrieval_view", prep.retrieval_view)
 
 
 def _run_pipeline_local(
@@ -226,27 +255,34 @@ def _run_pipeline_remote(
 
 def run(
     ctx: typer.Context,
-    from_stage: str | None = typer.Option(
-        None, "--from", help="First stage (finetune for Nemotron 3.5, sdg for Llama)"
-    ),
+    from_stage: str = typer.Option("sdg", "--from", help="Stage to start from"),
     to_stage: str = typer.Option(DEFAULT_TO, "--to", help="Stage to stop at (inclusive)"),
 ) -> None:
     """Run the rerank pipeline end-to-end.
 
-    Runs through eval by default. Nemotron 3.5 starts at finetune with prepared data.
-    Use -c llama to start at sdg.
-    Supports local, Docker, and Slurm execution via --run/--batch.
-
-    Per-stage overrides use stage prefix: sdg.num_pairs=20, finetune.learning_rate=1e-5
+    Runs SDG through evaluation by default. Use --from finetune for prepared inputs.
+    Supply sdg.source_directory.path=./documents or sdg.sources_file=./sources.jsonl
+    for Nemotron 3.5. Text QA options such as sdg.num_pairs require -c llama.
     """
     options = parse_recipe_config(ctx)
     options.ctx.config = options.config or DEFAULT_PROFILE
-    if from_stage is None:
-        from_stage = "finetune" if options.config == "nemotron-3.5" else "sdg"
     stages = _resolve_stages(from_stage, to_stage)
     for stage in stages:
         validate_stage_config(import_module(STAGE_MODULES[stage]).META, options.config)
     stage_overrides, global_overrides = _split_stage_overrides(options.dotlist)
+
+    for name in stage_overrides:
+        if name not in stages:
+            raise typer.BadParameter(f"{name}.* overrides target a stage outside --from {from_stage} --to {to_stage}.")
+
+    if options.config == "nemotron-3.5":
+        for name in stages:
+            if name in {"sdg", "prep"}:
+                validate_data_overrides(name, global_overrides + stage_overrides.get(name, []))
+            if options.mode != "local" and name in {"prep", "eval"}:
+                raise typer.BadParameter(f"Nemotron 3.5 {name} requires local execution.")
+        if "prep" in stages:
+            _connect_data_stages(stages, stage_overrides, global_overrides)
 
     if options.mode != "local":
         _validate_remote_pipeline(stages, options)

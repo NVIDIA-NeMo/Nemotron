@@ -78,7 +78,7 @@ Gather only what the requested task needs:
 2. Choose the model profile within the selected family. Both CLIs select `nemotron-3.5` when you omit `-c`.
    - For embed, use `-c nemotron-3` for Nemotron 3 Embed, `-c llama` for Llama Nemotron Embed, or `-c nemotron-3.5` for Nemotron 3.5 Embed with text, images, or paired documents.
    - For rerank, use `-c llama` for Llama Nemotron Rerank or `-c nemotron-3.5` for Nemotron 3.5 Rerank.
-   - For Nemotron 3.5 reranking from raw documents, also load the embedding reference's multimodal workflow: embedding SDG and preparation produce the shared training inputs. With prepared inputs, start from the rerank reference's handoff.
+   - For Nemotron 3.5 reranking from raw documents, `rerank run` starts at SDG and uses the embedding recipe’s generator and miner. With prepared inputs, use `--from finetune` and the rerank reference’s input paths.
    - When the CLI is available, run `nemotron <family> info` if model identity is unclear. Read the selected profile's section in the family reference before composing commands.
    - Carry the selected profile and `artifact_root` through every stage; never combine artifacts from different profiles.
 3. Choose the model family to tune from the retrieval failure mode.

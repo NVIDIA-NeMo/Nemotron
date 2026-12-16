@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import typer
+from omegaconf import OmegaConf
 
 from nemo_runspec import parse as parse_runspec
 from nemo_runspec.config import (
@@ -39,7 +40,8 @@ from nemo_runspec.env import parse_env
 from nemo_runspec.execution import build_env_vars
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemo_runspec.recipe_typer import RecipeMeta
-from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_stage_config
+from nemotron.cli.commands._retrieval import DEFAULT_PROFILE
+from nemotron.cli.commands.rerank._data import validate_data_overrides
 from nemotron.recipes.embed.stage0_sdg.data_prep import SDGConfig
 
 # Use embed's script but rerank's config directory
@@ -138,8 +140,13 @@ META = RecipeMeta(
 
 def _execute_sdg(cfg: RecipeConfig, *, experiment=None):
     """Execute SDG with rerank output paths."""
-    validate_stage_config(META, cfg.config)
+    if (cfg.config or DEFAULT_PROFILE) == "nemotron-3.5":
+        validate_data_overrides("sdg", cfg.dotlist)
     train_config = parse_config(cfg.ctx, RERANK_CONFIG_DIR, META.default_config)
+    if train_config.get("sdg_workflow") == "multimodal":
+        train_config = OmegaConf.create(
+            SDGConfig.resolve_model_defaults(OmegaConf.to_container(train_config, resolve=True))
+        )
     env = parse_env(cfg.ctx)
 
     script_path = SCRIPT_PATH if cfg.mode == "local" else SCRIPT_REMOTE
@@ -268,6 +275,6 @@ def _execute_remote(
 
 
 def sdg(ctx: typer.Context) -> None:
-    """Generate synthetic Q&A pairs from document corpus."""
+    """Generate retrieval queries from text and image sources."""
     cfg = parse_recipe_config(ctx)
     _execute_sdg(cfg)

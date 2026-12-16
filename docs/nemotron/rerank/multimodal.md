@@ -4,9 +4,9 @@ The `nemotron-3.5` profile fine-tunes
 [Nemotron 3.5 Rerank 1B BF16](https://huggingface.co/nvidia/Nemotron-3.5-Rerank-1B-BF16)
 by default. To fine-tune a larger model, use the [Rerank 8B overrides](#fine-tune-rerank-8b).
 
-Prepare data through the embedding workflow described below. Run the rerank
-stages explicitly and deploy the consolidated checkpoint directly with vLLM.
-Skip Stage 4 export for this model.
+The reranker uses the embedding recipe’s generator and hard-negative miner.
+You can start with raw documents or reuse prepared data. Deploy the consolidated
+checkpoint directly with vLLM and skip Stage 4 export.
 
 Use text-only, image-only, or paired documents. Images are optional.
 For model selection and other workflows, refer to [Nemotron Reranking Fine-Tuning](index.md).
@@ -47,11 +47,35 @@ Larger checkpoint and memory estimates are advisory and exclude caches, data,
 and concurrent jobs. A dry run with `-d` only previews configuration; it does not
 perform these resource checks.
 
+## Quick Start
+
+After setup, preview the local pipeline with a directory of text files or images.
+
+```bash
+uv run nemotron rerank run -d sdg.source_directory.path=./documents
+```
+
+The default `nemotron-3.5` profile runs `sdg → prep → finetune → eval`.
+For prepared source records, replace the directory argument with
+`sdg.sources_file=./sources.jsonl`. Check the [SDG settings](../embed/sdg-reference.md)
+and confirm that the configured inference endpoints are approved for your data
+before removing `-d` to run. To stop after preparation, add `--to prep`.
+
+The pipeline uses `output/rerank/nemotron-3.5` unless you set `artifact_root`.
+It passes the mined training file to fine-tuning and the generation manifest
+and retrieval view to evaluation. Use `--from finetune` with
+`finetune.train_data_path`, `eval.sdg_input_path`, and `eval.retrieval_view`
+to reuse an existing run as described below.
+
+For the [Llama text QA workflow](text.md), select `-c llama`. Text QA options
+such as `sdg.num_pairs` and `prep.quality_threshold` require that profile.
+Nemotron 3.5 also accepts text documents.
+
 ## 1. Prepare Training Data
 
 Provide an AutoModel training JSON with a corpus reference, one positive per
-unrolled query row, and at least three negatives. To generate this input from
-a directory of text and image files or explicit source records, follow the
+unrolled query row, and at least three negatives. To reuse data from
+an embedding run, follow the
 [multimodal embedding walkthrough](../embed/multimodal.md)
 through Stage 1. By default, `embed prep -c nemotron-3.5` mines hard negatives
 with base Embed 8B. The reranker learns to score the resulting query–document

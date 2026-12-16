@@ -21,9 +21,6 @@ def validate_stage_config(meta: RecipeMeta, config: str | None) -> None:
         find_config_file(profile, Path(meta.config_dir))
     except FileNotFoundError as exc:
         message = str(exc)
-        if profile == "nemotron-3.5":
-            if stage == "export":
-                message = "Nemotron 3.5 deploys directly. Run deploy separately or use -c llama for export."
-            elif meta.name in {"rerank/sdg", "rerank/prep"}:
-                message = f"Use embed {stage} for Nemotron 3.5 data or select -c llama for rerank {stage}."
+        if profile == "nemotron-3.5" and stage == "export":
+            message = "Nemotron 3.5 deploys directly. Run deploy separately or use -c llama for export."
         raise typer.BadParameter(f"{stage}: {message}", param_hint="-c/--config") from exc
