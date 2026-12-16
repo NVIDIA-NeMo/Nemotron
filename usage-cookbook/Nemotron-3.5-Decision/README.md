@@ -13,6 +13,7 @@ It comes as [BF16][bf16] for NVIDIA Ampere GPUs and newer, and as [NVFP4][nvfp4]
 |---|---|
 | [Tool selection](tool-selection/README.md) | Pick the five tools that fit a request out of 200, then let Nemotron 3.5 Lightning suggest the call. |
 | [Routing](routing/README.md) | Let Decision pick which model answers each request: Lightning, or Super with thinking off or on. |
+| [Control thinking length](stop-overthinking/README.md) | Let Nemotron 3.5 Decision choose when Nemotron 3.5 Super stops thinking and answers, as NeMo Helix middleware, measured with NeMo Gym on GPQA-Diamond. |
 
 [bf16]: https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16
 [nvfp4]: https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4
