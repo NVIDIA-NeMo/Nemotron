@@ -91,7 +91,7 @@ configuration preview.
 Optional background is available in the
 [reranker guide at the supported revision](https://github.com/NVIDIA-NeMo/Nemotron/blob/db6312b2d2aac53a341afd6b45c7784ee966b47c/docs/nemotron/rerank/README.md#fine-tune-nemotron-35-rerank-8b-on-image-documents).
 
-## Default Text-Profile Commands
+## Legacy Llama Commands
 
 The remaining sections describe the Llama reranker profile (`-c llama`). Read them
 for text-profile tasks or comparisons with the Nemotron 3.5 workflow.

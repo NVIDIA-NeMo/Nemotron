@@ -144,7 +144,7 @@ User asks: "Recall is decent, but nDCG is poor and the right passage is around r
 Load `references/rerank.md` and `references/evaluation.md`, explain that acceptable recall with poor top-rank ordering points to reranker tuning, then offer a cheap preview before training.
 
 ```bash
-uv run nemotron rerank run -c llama -d --from prep --to eval
+uv run nemotron rerank run -d sdg.source_directory.path=./documents
 ```
 
 ## Limitations

@@ -1,4 +1,6 @@
-# Fine-Tune Multimodal Rerankers
+# Fine-Tune Nemotron 3.5 Rerankers
+
+<a id="fine-tune-multimodal-rerankers"></a>
 
 The `nemotron-3.5` profile fine-tunes
 [Nemotron 3.5 Rerank 1B BF16](https://huggingface.co/nvidia/Nemotron-3.5-Rerank-1B-BF16)
@@ -49,27 +51,53 @@ perform these resource checks.
 
 ## Quick Start
 
-After setup, preview the local pipeline with a directory of text files or images.
+Place text files or images in [a source directory](../embed/multimodal.md#1-prepare-your-directory).
+Choose a fresh output directory and preview the four stages locally. Omitting
+`-c` selects `nemotron-3.5`. Pass `-c nemotron-3.5` to pin the profile in a script.
 
 ```bash
-uv run nemotron rerank run -d sdg.source_directory.path=./documents
+export RERANK_RUN=./output/rerank/first-run
+uv run nemotron rerank run -d \
+  artifact_root="$RERANK_RUN" sdg.source_directory.path=./documents
 ```
 
-The default `nemotron-3.5` profile runs `sdg → prep → finetune → eval`.
-For prepared source records, replace the directory argument with
-`sdg.sources_file=./sources.jsonl`. Check the [SDG settings](../embed/sdg-reference.md)
-and confirm that the configured inference endpoints are approved for your data
-before removing `-d` to run. To stop after preparation, add `--to prep`.
+Expect `sdg → prep → finetune → eval`. For paired documents or custom source
+records, replace the directory argument with `sdg.sources_file=./sources.jsonl`.
+Preparation and evaluation require local execution. The CLI checks the whole
+range before launching any stage, including when you preview with `--run` or
+`--batch`.
 
-The pipeline uses `output/rerank/nemotron-3.5` unless you set `artifact_root`.
-It passes the mined training file to fine-tuning and the generation manifest
-and retrieval view to evaluation. Use `--from finetune` with
-`finetune.train_data_path`, `eval.sdg_input_path`, and `eval.retrieval_view`
-to reuse an existing run as described below.
+Configure `NVIDIA_API_KEY` in your environment and check that the
+[SDG endpoints](../embed/sdg-reference.md) are approved for your data.
+After checking [resource requirements](#checkpoint-resources), start the run.
 
-For the [Llama text QA workflow](text.md), select `-c llama`. Text QA options
-such as `sdg.num_pairs` and `prep.quality_threshold` require that profile.
-Nemotron 3.5 also accepts text documents.
+```bash
+uv run nemotron rerank run \
+  artifact_root="$RERANK_RUN" sdg.source_directory.path=./documents
+```
+
+The pipeline sends the mined training file to fine-tuning and the original
+generation manifest and retrieval view to evaluation. Compare the base and
+fine-tuned scores in `$RERANK_RUN/stage3_eval/eval_results.json`. To
+[serve this checkpoint](#serve-rerank-1b), set `EMBED_RUN="$RERANK_RUN"`
+so the served evaluation reads the same manifest. Skip the training steps
+below if you completed the full pipeline.
+
+### Reuse Prepared Inputs
+
+To stop after mining, add `--to prep` to the run command. Resume at fine-tuning
+with the paths from that run. Preview the handoff, then remove `-d` to execute.
+
+```bash
+uv run nemotron rerank run --from finetune -d \
+  artifact_root="$RERANK_RUN" \
+  finetune.train_data_path="$RERANK_RUN/stage1_prep/train_mined.automodel_unrolled.json" \
+  eval.sdg_input_path="$RERANK_RUN/stage0_sdg/generation_result.json" \
+  eval.retrieval_view=mixed
+```
+
+The following sections show how to use data prepared by a separate embedding
+run, customize the model, and evaluate and deploy individual checkpoints.
 
 ## 1. Prepare Training Data
 

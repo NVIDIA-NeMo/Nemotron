@@ -1,20 +1,21 @@
-# Fine-Tune Rerankers on Text Data
+# Legacy Llama Reranking Workflow
 
+<a id="fine-tune-rerankers-on-text-data"></a>
 <a id="reranking-model-fine-tuning-recipe"></a>
 <a id="fine-tune-text-rerankers"></a>
 
-Fine-tune a reranker on your domain's text data. The command examples in this
-guide use the Llama Nemotron profile (`-c llama`). For all supplied profiles,
-refer to [Nemotron Reranking Fine-Tuning](index.md).
+For new text, image, or paired-document runs, start with the
+[Nemotron 3.5 quick start](multimodal.md#quick-start). Nemotron 3.5 is the
+default, including for text-only corpora.
 
-| Model | Profile | Recipe Scope |
-| --- | --- | --- |
-| Llama Nemotron Rerank 1B v2 | `llama` | Text data generation, preparation, training, evaluation, export, and NIM deployment |
-| Nemotron 3.5 Rerank 1B BF16 | `nemotron-3.5` | [Training, evaluation, and vLLM deployment for text, images, or paired documents](multimodal.md) |
+Use this guide for Llama Nemotron Rerank 1B v2 with text QA generation and NIM
+deployment. Pass `-c llama` at every stage. In older scripts, replace
+`-c default` with `-c llama` and update direct references from `default.yaml`
+to `llama.yaml`.
 
 For a first run, [check the prerequisites](#prerequisites),
 [install the CLI](#installation), and [prepare your corpus](#preparing-your-corpus).
-Then follow the [quick start](#quick-start).
+Then follow the [Llama quick start](#legacy-llama-quick-start).
 
 ## Overview
 
@@ -23,10 +24,6 @@ The six-stage text pipeline fine-tunes NVIDIA's
 on your domain data and serves it through NIM. A reranker scores the candidate
 documents returned by a first-stage retriever. Measure retrieval quality before
 and after training to determine whether adaptation improves your task.
-
-Omitting `-c` selects `nemotron-3.5`. Use `-c llama` for every stage in this
-guide, including commands that previously omitted `-c`. Update older commands from
-`-c default` to `-c llama` and direct file references from `default.yaml` to `llama.yaml`.
 
 <a id="fine-tune-nemotron-35-rerank-8b-on-image-documents"></a>
 <a id="fine-tune-nemotron-3-5-rerank-8b-on-image-documents"></a>
@@ -246,7 +243,11 @@ Stage 0 uses LLM APIs for synthetic data generation. By default, it uses NVIDIA'
 - **Usage**: ~4 API calls per document (artifact extraction, QA generation, dedup, quality eval)
 - **Cost**: Free tier has rate limits; contact NVIDIA for production usage
 
-## Quick Start
+<a id="quick-start"></a>
+
+## Legacy Llama Quick Start
+
+For the default recipe, use the [Nemotron 3.5 commands](multimodal.md#quick-start).
 
 ### Local Execution
 
