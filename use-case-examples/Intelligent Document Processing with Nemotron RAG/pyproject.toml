@@ -3,7 +3,7 @@
 name = "idp-pipeline"
 version = "0.1.0"
 description = "IDP Nemotron RAG Pipeline Demo"
-requires-python = "==3.12"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "ninja",
     "packaging",
