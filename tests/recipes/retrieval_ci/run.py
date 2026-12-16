@@ -36,6 +36,7 @@ TESTS = [
     "tests/recipes/rerank/test_cli.py",
     "tests/recipes/rerank/test_deploy.py",
     "tests/recipes/rerank/test_artifact_root.py",
+    "tests/recipes/retrieval_ci/test_execution_modes.py",
     "tests/recipes/retrieval_ci/test_smoke.py",
 ]
 

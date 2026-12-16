@@ -69,6 +69,15 @@ class TestRerankDryRun:
             if key != "run":
                 assert actual[key] == value, key
 
+    @pytest.mark.parametrize("size", ["1B", "8B"])
+    def test_eval_dry_run_shows_resolved_retriever(self, monkeypatch, size):
+        module = import_module(run_module.STAGE_MODULES["eval"])
+        captured = []
+        monkeypatch.setattr(module, "display_job_config", lambda job, **_: captured.append(job))
+        result = invoke_rerank(monkeypatch, "eval", "-d", f"base_model=nvidia/Nemotron-3.5-Rerank-{size}-BF16")
+        assert result.exit_code == 0, result.output
+        assert captured[0].retrieval_model == f"nvidia/Nemotron-3.5-Embed-{size}-BF16"
+
     def test_unsupported_default_stage(self, monkeypatch):
         result = invoke_rerank(monkeypatch, "export", "-d")
         assert result.exit_code != 0
@@ -226,7 +235,7 @@ class TestRerankDryRun:
     def test_remote_run_rejects_local_only_deploy_before_env_lookup(self, monkeypatch):
         result = invoke_rerank(monkeypatch, "run", "-c", "llama", "--run", "missing", "--dry-run", "--to", "deploy")
         assert result.exit_code == 1
-        assert "deploy do not support remote execution" in result.output
+        assert "deploy requires local execution" in result.output
 
     def test_remote_run_rejects_stage_flag_before_submission(self, monkeypatch):
         result = invoke_rerank(

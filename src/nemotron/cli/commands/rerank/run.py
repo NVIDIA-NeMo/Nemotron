@@ -28,7 +28,7 @@ from omegaconf import DictConfig
 from nemo_runspec.cli_context import GlobalContext
 from nemo_runspec.config import parse_config
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
-from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_stage_config
+from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_pipeline
 from nemotron.cli.commands.rerank._data import validate_data_overrides
 
 # Stage order defines the DAG
@@ -164,21 +164,7 @@ def _has_shared_run_dir(env) -> bool:
     return bool(_env_value(env_vars, "NEMO_RUN_DIR"))
 
 
-def _validate_remote_stages(stages: list[str]) -> None:
-    """Fail fast when a pipeline includes stages that cannot run remotely."""
-    unsupported = [stage for stage in stages if stage not in STAGE_RUN_FNS]
-    if unsupported:
-        names = ", ".join(unsupported)
-        print(
-            f"Error: stage(s) {names} do not support remote execution; "
-            "run them locally or stop the remote pipeline before them.",
-            file=sys.stderr,
-        )
-        raise typer.Exit(1)
-
-
 def _validate_remote_pipeline(stages: list[str], base_options: RecipeConfig) -> None:
-    _validate_remote_stages(stages)
     if base_options.stage:
         print(
             "Error: --stage is not supported for rerank run; "
@@ -267,9 +253,13 @@ def run(
     options = parse_recipe_config(ctx)
     options.ctx.config = options.config or DEFAULT_PROFILE
     stages = _resolve_stages(from_stage, to_stage)
-    for stage in stages:
-        validate_stage_config(import_module(STAGE_MODULES[stage]).META, options.config)
     stage_overrides, global_overrides = _split_stage_overrides(options.dotlist)
+    validate_pipeline(
+        {stage: import_module(STAGE_MODULES[stage]).META for stage in stages},
+        options,
+        stage_overrides,
+        global_overrides,
+    )
 
     for name in stage_overrides:
         if name not in stages:
@@ -279,8 +269,6 @@ def run(
         for name in stages:
             if name in {"sdg", "prep"}:
                 validate_data_overrides(name, global_overrides + stage_overrides.get(name, []))
-            if options.mode != "local" and name in {"prep", "eval"}:
-                raise typer.BadParameter(f"Nemotron 3.5 {name} requires local execution.")
         if "prep" in stages:
             _connect_data_stages(stages, stage_overrides, global_overrides)
 

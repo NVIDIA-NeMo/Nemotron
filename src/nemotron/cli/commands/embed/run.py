@@ -25,7 +25,7 @@ import typer
 
 from nemo_runspec.cli_context import GlobalContext
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
-from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_stage_config
+from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_pipeline
 
 # Stage order defines the DAG
 STAGE_ORDER = ["sdg", "prep", "finetune", "eval", "export", "deploy"]
@@ -127,10 +127,6 @@ def _run_pipeline_remote(
 
     with run.Experiment(experiment_name) as exp:
         for stage_name in stages:
-            if stage_name not in STAGE_RUN_FNS:
-                print(f"Warning: Stage '{stage_name}' does not support remote execution, skipping")
-                continue
-
             stage_dotlist = global_overrides + stage_overrides.get(stage_name, [])
 
             # Build a RecipeConfig for this stage with its specific overrides
@@ -166,19 +162,20 @@ def run(
     """Run the embed pipeline end-to-end.
 
     Executes stages sequentially from --from to --to (default: sdg through eval).
-    Supports local, Docker, and Slurm execution via --run/--batch.
+    Nemotron 3.5 preparation, training, and evaluation require local execution.
 
-    Per-stage overrides use stage prefix: sdg.num_pairs=20, finetune.num_epochs=5
+    Per-stage overrides use stage prefix: sdg.source_directory.path=./documents, finetune.num_epochs=5
     """
     options = parse_recipe_config(ctx)
     options.ctx.config = options.config or DEFAULT_PROFILE
     stages = _resolve_stages(from_stage, to_stage)
     stage_overrides, global_overrides = _split_stage_overrides(options.dotlist)
-
-    # Check the selected profile for every stage before previewing or launching.
-    # A dry run must not accept a removed profile or a missing stage config.
-    for stage in stages:
-        validate_stage_config(import_module(STAGE_MODULES[stage]).META, options.config)
+    validate_pipeline(
+        {stage: import_module(STAGE_MODULES[stage]).META for stage in stages},
+        options,
+        stage_overrides,
+        global_overrides,
+    )
 
     print(f"Embed pipeline: {' → '.join(stages)}")
     print(f"Config: {options.config}")

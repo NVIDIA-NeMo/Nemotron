@@ -37,7 +37,7 @@ from nemo_runspec.env import parse_env
 from nemo_runspec.execution import build_env_vars
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemo_runspec.recipe_typer import RecipeMeta
-from nemotron.cli.commands._retrieval import DEFAULT_PROFILE
+from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_execution_mode
 from nemotron.cli.commands.embed.prep import _execute_uv_local
 from nemotron.cli.commands.rerank._data import validate_data_overrides
 from nemotron.recipes.embed.stage1_data_prep.data_prep import DataPrepConfig
@@ -64,8 +64,7 @@ def _execute_prep(cfg: RecipeConfig, *, experiment=None):
     if (cfg.config or DEFAULT_PROFILE) == "nemotron-3.5":
         validate_data_overrides("prep", cfg.dotlist)
     train_config = parse_config(cfg.ctx, RERANK_CONFIG_DIR, META.default_config)
-    if train_config.get("model_family") == "nemotron_3_5" and cfg.mode != "local":
-        raise typer.BadParameter("Nemotron 3.5 prep requires local execution.")
+    validate_execution_mode(META, cfg, train_config)
     env = parse_env(cfg.ctx)
 
     script_path = SCRIPT_PATH if cfg.mode == "local" else SCRIPT_REMOTE

@@ -36,6 +36,7 @@ from nemo_runspec.env import parse_env
 from nemo_runspec.execution import build_env_vars
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemo_runspec.recipe_typer import RecipeMeta
+from nemotron.cli.commands._retrieval import validate_execution_mode
 from nemotron.recipes.embed.stage3_eval.eval import EvalConfig
 
 SCRIPT_PATH = "src/nemotron/recipes/embed/stage3_eval/eval.py"
@@ -58,6 +59,7 @@ META = RecipeMeta(
 def _execute_eval(cfg: RecipeConfig, *, experiment=None):
     """Execute eval with visible execution logic."""
     train_config = parse_config(cfg.ctx, SPEC.config_dir, SPEC.config.default)
+    validate_execution_mode(META, cfg, train_config)
     env = parse_env(cfg.ctx)
 
     script_path = SCRIPT_PATH if cfg.mode == "local" else SCRIPT_REMOTE
