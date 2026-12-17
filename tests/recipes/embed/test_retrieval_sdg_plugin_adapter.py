@@ -1,4 +1,4 @@
-"""Contract tests for the released retrieval SDG package adapter."""
+"""Contract tests for the pinned retrieval SDG package adapter."""
 
 from __future__ import annotations
 

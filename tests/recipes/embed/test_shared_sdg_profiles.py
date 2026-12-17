@@ -23,7 +23,7 @@ PROFILE_PATHS = [
 
 
 @pytest.mark.parametrize("profile_path", PROFILE_PATHS, ids=lambda path: str(path.parent.parent.parent))
-def test_shared_generation_profile_builds_released_package_config(
+def test_shared_generation_profile_builds_pinned_package_config(
     profile_path: Path,
     tmp_path: Path,
 ) -> None:

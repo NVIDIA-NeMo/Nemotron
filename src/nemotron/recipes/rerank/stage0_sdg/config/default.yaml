@@ -1,6 +1,6 @@
 # Stage 0: Synthetic Data Generation Configuration (Rerank)
 #
-# Generates synthetic Q&A pairs using the released retrieval SDG plugin.
+# Generates synthetic Q&A pairs using the pinned retrieval SDG plugin.
 # Uses the same SDG pipeline as the embed recipe but outputs to rerank directory.
 #
 # Usage:

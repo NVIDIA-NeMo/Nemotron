@@ -249,6 +249,13 @@ Recipe-owned paths, `source_directory`, corpus ID, split ratios, seed, concurren
 batching, resume, and model-role objects use named recipe settings. Do not place
 them inside `sdg_options`. Unknown or conflicting options fail validation.
 
-The recipe pins the producer and Data Designer in each stage project. Refer to
-the [pinned producer guide](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/data-designer-retrieval-sdg/v0.3.0/plugins/data-designer-retrieval-sdg/docs/multimodal.md)
+Embed and rerank share the Stage 0 and Stage 1 projects. Both pin Data Designer
+1.2.0 and the same retrieval plugin source revision. The published retrieval
+0.3.0 wheel has incompatible Pydantic requirements, even though the source
+still reports that version. Use the stage projects to install dependencies.
+To resume a run created with Data Designer 0.9.7, use the original checkout
+and environment.
+
+Refer to
+the [pinned producer guide](https://github.com/NVIDIA-NeMo/DataDesignerPlugins/blob/637e12ba986c788d7f715e49da03eda7eeca2c8b/plugins/data-designer-retrieval-sdg/docs/multimodal.md)
 for the complete generation workflow and producer configuration contract.
