@@ -1,0 +1,194 @@
+[
+  {
+    "query": "atlas incident channel",
+    "answer": "9449C7"
+  },
+  {
+    "query": "kelp rollback artifact",
+    "answer": "7A5734"
+  },
+  {
+    "query": "birch rollback artifact",
+    "answer": "5970BE"
+  },
+  {
+    "query": "birch deployment region",
+    "answer": "8E7A42"
+  },
+  {
+    "query": "harbor rollback artifact",
+    "answer": "D13DB9"
+  },
+  {
+    "query": "lunar approval ticket",
+    "answer": "88CE7C"
+  },
+  {
+    "query": "iris rollback artifact",
+    "answer": "BE900F"
+  },
+  {
+    "query": "dune deployment region",
+    "answer": "CD9D53"
+  },
+  {
+    "query": "birch incident channel",
+    "answer": "0DCAA8"
+  },
+  {
+    "query": "lunar deployment region",
+    "answer": "1DC0DC"
+  },
+  {
+    "query": "iris deployment region",
+    "answer": "1A745B"
+  },
+  {
+    "query": "juniper rollback artifact",
+    "answer": "F45876"
+  },
+  {
+    "query": "ember approval ticket",
+    "answer": "4D44CB"
+  },
+  {
+    "query": "glacier approval ticket",
+    "answer": "F2BD08"
+  },
+  {
+    "query": "juniper incident channel",
+    "answer": "CF982E"
+  },
+  {
+    "query": "glacier incident channel",
+    "answer": "4880BB"
+  },
+  {
+    "query": "glacier deployment region",
+    "answer": "29EA0F"
+  },
+  {
+    "query": "atlas approval ticket",
+    "answer": "BB3300"
+  },
+  {
+    "query": "harbor deployment region",
+    "answer": "AC3A48"
+  },
+  {
+    "query": "comet deployment region",
+    "answer": "C4B213"
+  },
+  {
+    "query": "kelp incident channel",
+    "answer": "7F4489"
+  },
+  {
+    "query": "harbor approval ticket",
+    "answer": "092194"
+  },
+  {
+    "query": "juniper deployment region",
+    "answer": "BFE996"
+  },
+  {
+    "query": "dune incident channel",
+    "answer": "1FD7BB"
+  },
+  {
+    "query": "kelp deployment region",
+    "answer": "3BF32A"
+  },
+  {
+    "query": "fern incident channel",
+    "answer": "9E4F66"
+  },
+  {
+    "query": "dune approval ticket",
+    "answer": "466BD3"
+  },
+  {
+    "query": "harbor incident channel",
+    "answer": "DD959C"
+  },
+  {
+    "query": "comet incident channel",
+    "answer": "813871"
+  },
+  {
+    "query": "glacier rollback artifact",
+    "answer": "D1C0D6"
+  },
+  {
+    "query": "atlas deployment region",
+    "answer": "9B5A53"
+  },
+  {
+    "query": "atlas rollback artifact",
+    "answer": "D40DD3"
+  },
+  {
+    "query": "kelp approval ticket",
+    "answer": "6D7CDC"
+  },
+  {
+    "query": "lunar incident channel",
+    "answer": "20E3CD"
+  },
+  {
+    "query": "birch approval ticket",
+    "answer": "386728"
+  },
+  {
+    "query": "fern deployment region",
+    "answer": "3F3B71"
+  },
+  {
+    "query": "comet approval ticket",
+    "answer": "D6D169"
+  },
+  {
+    "query": "fern rollback artifact",
+    "answer": "A97D8F"
+  },
+  {
+    "query": "fern approval ticket",
+    "answer": "236B5D"
+  },
+  {
+    "query": "ember incident channel",
+    "answer": "6B866E"
+  },
+  {
+    "query": "ember rollback artifact",
+    "answer": "479E92"
+  },
+  {
+    "query": "comet rollback artifact",
+    "answer": "7F703A"
+  },
+  {
+    "query": "lunar rollback artifact",
+    "answer": "B82B9F"
+  },
+  {
+    "query": "iris approval ticket",
+    "answer": "B5939A"
+  },
+  {
+    "query": "iris incident channel",
+    "answer": "19C05A"
+  },
+  {
+    "query": "juniper approval ticket",
+    "answer": "02A40C"
+  },
+  {
+    "query": "dune rollback artifact",
+    "answer": "A286DA"
+  },
+  {
+    "query": "ember deployment region",
+    "answer": "64A42A"
+  }
+]
