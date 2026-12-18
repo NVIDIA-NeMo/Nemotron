@@ -27,7 +27,7 @@ jobs:
           printf '%s\n' "${PR_NUMBER}" > review-s3-close/pr_number
 
       - name: Upload close metadata
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: review-s3-close
           path: review-s3-close/
