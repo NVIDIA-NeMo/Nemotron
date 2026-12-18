@@ -18,6 +18,9 @@ The profile determines the data format, training environment, and deployment pat
 | Nemotron 3 Embed 1B | `nemotron-3` | Text | [Fine-tune embeddings on text data](text.md) |
 | Llama Nemotron Embed 1B v2 | `llama` | Text | [Llama profile selection](text.md#choose-a-model-profile) |
 
+Omitting `-c` selects `nemotron-3.5`. Preview SDG through evaluation with
+`nemotron embed run -d`. Use `-c nemotron-3` to keep the previous default.
+
 Keep the selected profile and `artifact_root` consistent across stages.
 Nemotron 3.5 preparation, training, and checkpoint evaluation run locally.
 Its consolidated checkpoint deploys directly through vLLM; it has no Stage 4

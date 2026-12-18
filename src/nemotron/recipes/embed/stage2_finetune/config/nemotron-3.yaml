@@ -1,4 +1,4 @@
-# Default model family: Nemotron 3 Embed.
+# Nemotron 3 Embed profile. Select with -c nemotron-3.
 # Stage 2: Fine-tuning Configuration
 #
 # Fine-tunes an embedding model using contrastive learning.

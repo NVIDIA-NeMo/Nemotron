@@ -9,6 +9,11 @@ Load this reference when the user mentions clusters, Slurm, `env.toml`, `--run`,
 - Keep credential values in the remote environment and out of chat. Ask only whether the required credentials are configured.
 - Start with the same local help or dry-run command before adding `--run` or `--batch`.
 
+For Nemotron 3.5, run embed preparation, fine-tuning, and evaluation locally.
+Rerank preparation and evaluation also require local execution. Both recipes
+require local deployment for all profiles. Preview the requested stage range
+with `-d` and the intended execution flags before launching it.
+
 ## Modes
 
 | Mode | Use When | Pattern |

@@ -1,4 +1,4 @@
-# Default model family: Nemotron 3 Embed.
+# Nemotron 3 Embed profile. Select with -c nemotron-3.
 # Stage 5: Deploy Configuration
 #
 # Launches a NIM or vLLM embedding service with a custom fine-tuned model.

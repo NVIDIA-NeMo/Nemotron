@@ -12,7 +12,7 @@
 #
 # [tool.runspec.config]
 # dir = "./config"
-# default = "nemotron-3"
+# default = "nemotron-3.5"
 #
 # [tool.runspec.resources]
 # nodes = 1
@@ -70,7 +70,7 @@ if TYPE_CHECKING:
     from data_designer_retrieval_sdg import ConversionResult
 
 STAGE_PATH = Path(__file__).parent
-DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.yaml"
+DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.5.yaml"
 
 # Use NEMO_RUN_DIR for output when running via nemo-run
 _OUTPUT_BASE = Path(os.environ.get("NEMO_RUN_DIR", "."))

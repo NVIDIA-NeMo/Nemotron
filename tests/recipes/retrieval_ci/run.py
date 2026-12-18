@@ -33,8 +33,10 @@ TESTS = [
     "tests/recipes/embed/test_deploy.py",
     "tests/recipes/embed/test_stage_dependencies.py",
     "tests/recipes/embed/test_torch_sources.py",
+    "tests/recipes/rerank/test_cli.py",
     "tests/recipes/rerank/test_deploy.py",
     "tests/recipes/rerank/test_artifact_root.py",
+    "tests/recipes/retrieval_ci/test_execution_modes.py",
     "tests/recipes/retrieval_ci/test_smoke.py",
 ]
 

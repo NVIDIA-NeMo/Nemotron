@@ -11,7 +11,7 @@
 #
 # [tool.runspec.config]
 # dir = "./config"
-# default = "nemotron-3"
+# default = "nemotron-3.5"
 # ///
 
 # Copyright (c) 2025, NVIDIA CORPORATION.  All rights reserved.
@@ -30,7 +30,8 @@
 
 """Deploy an embedding service with a custom model checkpoint.
 
-The default backend launches Retriever Embedding NIM 2.2.0, which consumes a
+The Nemotron 3.5 profile serves a consolidated checkpoint with vLLM.
+The Nemotron 3 profile launches Retriever Embedding NIM 2.2.0, which consumes a
 Hugging Face-style safetensors directory through ``NIM_MODEL_PATH``. Older NIM
 images use the ``NIM_CUSTOM_MODEL`` contract for exported ONNX/TensorRT
 artifacts. The optional vLLM backend serves the same Hugging Face checkpoint
@@ -46,7 +47,7 @@ Usage:
     # Detached mode (background)
     nemotron embed deploy -c nemotron-3 detach=true
 
-    # Serve the default checkpoint with NVIDIA's vLLM container
+    # Serve the Nemotron 3 checkpoint with NVIDIA's vLLM container
     nemotron embed deploy -c nemotron-3 backend=vllm
 """
 
@@ -66,7 +67,7 @@ from pydantic import BeforeValidator, ConfigDict, Field, model_validator
 from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, parse_config_and_overrides
 
 STAGE_PATH = Path(__file__).parent
-DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.yaml"
+DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.5.yaml"
 DEFAULT_NIM_IMAGE = "nvcr.io/nim/nvidia/nemotron-3-embed-1b:2.2.0"
 
 # Use NEMO_RUN_DIR for output when running via nemo-run

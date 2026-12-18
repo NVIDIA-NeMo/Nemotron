@@ -1,4 +1,4 @@
-# Default model family: Nemotron 3 Embed.
+# Nemotron 3 Embed profile. Select with -c nemotron-3.
 # Stage 4: Export Configuration
 #
 # The default NIM consumes the PyTorch checkpoint directly, so this stage is

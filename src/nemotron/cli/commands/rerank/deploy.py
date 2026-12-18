@@ -36,6 +36,7 @@ from nemo_runspec.config import (
 from nemo_runspec.display import display_job_config
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemo_runspec.recipe_typer import RecipeMeta
+from nemotron.cli.commands._retrieval import validate_execution_mode
 from nemotron.recipes.rerank.stage5_deploy.deploy import DeployConfig
 
 SCRIPT_PATH = "src/nemotron/recipes/rerank/stage5_deploy/deploy.py"
@@ -53,10 +54,7 @@ META = RecipeMeta(
 
 def _execute_deploy(cfg: RecipeConfig):
     """Execute deploy locally."""
-    if cfg.mode != "local":
-        typer.echo("Error: rerank deploy is local-only; --run/--batch are not supported.", err=True)
-        raise typer.Exit(1)
-
+    validate_execution_mode(META, cfg)
     train_config = parse_config(cfg.ctx, SPEC.config_dir, SPEC.config.default)
 
     job_config = build_job_config(

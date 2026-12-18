@@ -24,7 +24,7 @@ def _profiles(profile: str, overrides: list[str]):
 
 
 @pytest.mark.parametrize("run_base", [None, "/tmp/remote-rerank-run"])
-@pytest.mark.parametrize("profile", ["default", "nemotron-3.5"])
+@pytest.mark.parametrize("profile", ["llama", "nemotron-3.5"])
 def test_profile_defaults_preserve_paths(monkeypatch, run_base, profile):
     if run_base is None:
         monkeypatch.delenv("NEMO_RUN_DIR", raising=False)

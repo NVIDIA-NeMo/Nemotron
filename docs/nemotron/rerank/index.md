@@ -5,30 +5,29 @@ Use this workflow when relevant documents reach the candidate set but rank
 below less relevant results. If candidate recall is low, start with
 [Nemotron Embedding Fine-Tuning](../embed/index.md).
 
-## Choose Your Workflow
+## Quick Start
 
-The two profiles use different data preparation and deployment paths:
+Start with **Nemotron 3.5 Rerank 1B**, the default for text, images, and paired
+documents. After [setup](multimodal.md#prerequisites), preview the local
+pipeline with a directory of documents.
+
+```bash
+uv run nemotron rerank run -d sdg.source_directory.path=./documents
+```
+
+The preview shows synthetic data generation (SDG), preparation, fine-tuning,
+and evaluation. Follow the [Nemotron 3.5 walkthrough](multimodal.md#quick-start)
+to run the pipeline and check the results. If you already have prepared inputs,
+[begin with fine-tuning](multimodal.md#reuse-prepared-inputs).
+
+## Choose Your Workflow
 
 | Model | Profile | Input | Start Here |
 | --- | --- | --- | --- |
-| Nemotron 3.5 Rerank 1B (default) or [8B](multimodal.md#fine-tune-rerank-8b) | `nemotron-3.5` | Text-only, image-only, or paired documents prepared by the embedding recipe | [Nemotron 3.5 workflow](multimodal.md) |
-| Llama Nemotron Rerank 1B v2 | `default` | Text | [Fine-tune rerankers on text data](text.md) |
-
-For Nemotron 3.5, prepare data with the embedding workflow, then run reranker
-training, evaluation, and deployment explicitly. Use a separate reranker
-`artifact_root` and pass the prepared data paths. The consolidated checkpoint
-deploys through vLLM without Stage 4 export.
-
-The default Llama workflow includes text generation, preparation, training,
-evaluation, ONNX/TensorRT export, and NIM deployment.
+| Nemotron 3.5 Rerank 1B (default) or [8B](multimodal.md#fine-tune-rerank-8b) | `nemotron-3.5` | Text, images, or paired documents | [Nemotron 3.5 workflow](multimodal.md) |
+| Llama Nemotron Rerank 1B v2 | `llama` | Text | [Legacy Llama workflow](text.md) |
 
 ## Plan and Verify a Run
-
-For the text QA workflow, start with the [quick start](text.md#quick-start),
-then inspect [evaluation metrics](text.md#evaluation-metrics) and
-[served-model accuracy](text.md#verify-nim-accuracy).
-
-For the Nemotron 3.5 workflow, use these task guides:
 
 - [Plan checkpoint resources](multimodal.md#checkpoint-resources) before full
   1B fine-tuning.
@@ -41,9 +40,15 @@ For the Nemotron 3.5 workflow, use these task guides:
 - [Inspect shared data contracts](../embed/data-reference.md) and
   [configure multimodal generation](../embed/sdg-reference.md).
 
+## Legacy Llama Workflow
+
+For existing text QA pipelines that use `sdg.num_pairs` or require ONNX/TensorRT
+export and NIM deployment, select `-c llama`. See the [Llama quick start](text.md#legacy-llama-quick-start),
+[evaluation metrics](text.md#evaluation-metrics), and [NIM verification](text.md#verify-nim-accuracy).
+
 ```{toctree}
 :hidden:
 
-Multimodal Workflow <multimodal>
-Text Data Workflow <text>
+Nemotron 3.5 Workflow <multimodal>
+Legacy Llama Workflow <text>
 ```

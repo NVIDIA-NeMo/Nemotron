@@ -4,11 +4,11 @@
 # retrieval results and measuring nDCG@k improvement.
 #
 # Usage:
-#   nemotron rerank eval -c default
-#   nemotron rerank eval -c default finetuned_model_path=/path/to/model
+#   nemotron rerank eval -c llama
+#   nemotron rerank eval -c llama finetuned_model_path=/path/to/model
 #
 # Remote execution (Slurm):
-#   nemotron rerank eval -c default --run my-cluster
+#   nemotron rerank eval -c llama --run my-cluster
 
 # Execution environment configuration
 run:
