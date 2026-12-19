@@ -81,6 +81,9 @@ from nemotron.data_prep.utils.filesystem import get_filesystem, read_json
 
 logger = logging.getLogger(__name__)
 
+# Older receipts can report completion even when the nested Parquet rows produced an empty preview.
+_TINY_PREVIEW_VERSION = 2
+
 
 @dataclass(frozen=True)
 class VlmPreferencePrepStageConfig:
@@ -289,11 +292,11 @@ def _build_preview_jsonl(parquet_path: Path, output_dir: Path, preview_path: Pat
     """
     import pandas as pd
 
-    df = pd.read_parquet(parquet_path)
+    # Arrow-backed columns return nested prompts and images as Python lists.
+    preview_df = pd.read_parquet(parquet_path, columns=["prompt", "reward_model", "images"], dtype_backend="pyarrow")
     stats: Counter[str] = Counter()
-    stats["total_rows"] = len(df)
+    stats["total_rows"] = len(preview_df)
 
-    preview_df = df[["prompt", "reward_model", "images"]]
     with preview_path.open("w", encoding="utf-8") as fout:
         for prompt_value, reward_model_value, images_value in preview_df.itertuples(
             index=False, name=None
@@ -407,16 +410,19 @@ class VlmPreferencePrepStage(pipelines_v1.Stage[VlmPreferencePrepWorkItem, VlmPr
             try:
                 r = read_json(self._output_fs, rpath)
                 files = r.get("files") or {}
-                # Tiny flavor must have parquet + extracted images + sentinel.
+                # Tiny flavor must have parquet, extracted images, the preview, and its sentinel.
                 # MPO flavor must have meta_path. We read the receipt's flavor
                 # rather than re-deriving from item to handle the case where
                 # a previous run was a different flavor against the same dir.
                 receipt_flavor = r.get("flavor") or item.flavor
                 if receipt_flavor == "tiny":
+                    if r.get("preview_version") != _TINY_PREVIEW_VERSION:
+                        return False
                     required = [
                         files.get("ready_marker") or str(ready_marker),
                         files.get("parquet_path"),
                         files.get("images_dir"),
+                        files.get("preview_path"),
                     ]
                 elif receipt_flavor == "mpo":
                     required = [files.get("meta_path") or str(meta_path)]
@@ -441,6 +447,7 @@ class VlmPreferencePrepStage(pipelines_v1.Stage[VlmPreferencePrepWorkItem, VlmPr
             output_dir.mkdir(parents=True, exist_ok=True)
             if item.flavor == "tiny":
                 stats, files = self._run_tiny(item, output_dir, ready_marker)
+                meta["preview_version"] = _TINY_PREVIEW_VERSION
             elif item.flavor == "mpo":
                 stats, files = self._run_mpo(item, output_dir, meta_path)
             else:
