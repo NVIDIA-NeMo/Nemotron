@@ -10,6 +10,7 @@ documents, and causes. Every spec is saved next to its data as spec.json, so any
 
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 WORLD = Path(__file__).resolve().parents[1] / ".world"  # generated files; safe to delete
 _REGISTRY = {}
@@ -55,7 +56,10 @@ def spec(name):
 def save(spec):
     path = WORLD / spec["name"] / "spec.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(spec, indent=1))
+    with TemporaryDirectory(dir=path.parent) as folder:
+        pending = Path(folder) / path.name
+        pending.write_text(json.dumps(spec, indent=1))
+        pending.replace(path)
 
 
 def legacy_spec(name):
