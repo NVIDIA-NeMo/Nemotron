@@ -63,9 +63,12 @@ import logging
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from omegaconf import OmegaConf
@@ -119,6 +122,145 @@ def build_vllm_command(serving: dict) -> list[str]:
     for extra in serving.get("extra_args") or []:
         cmd.extend(shlex.split(str(extra)))
     return cmd
+
+
+def _check_hf_weights(directory: Path) -> dict:
+    """Return the model config after checking that its HF weight files are present."""
+    config = directory / "config.json"
+    metadata = json.loads(config.read_text()) if config.is_file() else {}
+    if metadata.get("model_type") or metadata.get("architectures"):
+        for filename in ("model.safetensors", "pytorch_model.bin"):
+            weights = directory / filename
+            if weights.is_file() and weights.stat().st_size:
+                return metadata
+            index = directory / f"{filename}.index.json"
+            if index.is_file():
+                shards = {directory / name for name in json.loads(index.read_text())["weight_map"].values()}
+                if shards and all(shard.is_file() and shard.stat().st_size for shard in shards):
+                    return metadata
+    raise ValueError(f"Expected a complete Hugging Face checkpoint in {directory}")
+
+
+def _restore_native_layer_layout(hf_config, checkpoint: Path) -> None:
+    """Keep the saved SFT topology when Bridge projects onto a native HF config."""
+    if getattr(hf_config, "model_type", None) != "nemotron_h" or not hasattr(hf_config, "layers_block_type"):
+        return
+
+    from megatron.bridge.models.nemotronh.nemotron_h_bridge import NemotronHBridge
+    from megatron.bridge.training.model_load_save import load_model_config
+
+    provider, _ = load_model_config(str(checkpoint))
+    layout = NemotronHBridge.megatron_to_hf_config(provider)
+    # Bridge emits the legacy pattern names. Native HF reads the corresponding
+    # lists, so from_auto_config can keep the reference model's layout instead.
+    if not layout.get("hybrid_override_pattern"):
+        return
+    patterns = {"hybrid_override_pattern": layout["hybrid_override_pattern"]}
+    mtp_pattern = layout.get("mtp_hybrid_override_pattern") or getattr(provider, "mtp_hybrid_override_pattern", None)
+    if hf_config.num_nextn_predict_layers and mtp_pattern:
+        patterns["mtp_hybrid_override_pattern"] = mtp_pattern
+    if all(getattr(hf_config, key, None) == value for key, value in patterns.items()):
+        return
+    native = type(hf_config)(**patterns)
+    hf_config.layers_block_type = native.layers_block_type
+    if "mtp_hybrid_override_pattern" in patterns:
+        hf_config.mtp_layers_block_type = native.mtp_layers_block_type
+
+
+@contextmanager
+def _sft_hf_checkpoint(directory: Path, checkpoint: Path, output_dir: Path) -> Iterator[str]:
+    config = _check_hf_weights(directory)
+    run_config = checkpoint / "run_config.yaml"
+    if (
+        config.get("model_type") == "nemotron_h"
+        and (config.get("num_nextn_predict_layers") or 0) > 1
+        and run_config.is_file()
+        and OmegaConf.select(OmegaConf.load(run_config), "model.mtp_use_repeated_layer") is True
+    ):
+        # The training pin exports the repetition count. vLLM needs the number
+        # of physical MTP blocks. Share the original shards and keep saved HF
+        # sidecars intact for other jobs using the same checkpoint.
+        with tempfile.TemporaryDirectory(dir=output_dir, prefix="sft-mtp-") as view:
+            target = Path(view)
+            config["num_nextn_predict_layers"] = 1
+            (target / "config.json").write_text(json.dumps(config, indent=2) + "\n")
+            for entry in directory.iterdir():
+                if entry.name != "config.json":
+                    (target / entry.name).symlink_to(entry.resolve(), target_is_directory=entry.is_dir())
+            yield view
+    else:
+        yield str(directory)
+
+
+def _sft_hf_reference(checkpoint: Path) -> tuple[str, bool]:
+    """Use the HF metadata recorded for the completed SFT model."""
+    official = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+    run_config = checkpoint / "run_config.yaml"
+    if not run_config.is_file():
+        return official, True
+
+    saved = OmegaConf.load(run_config)
+    model_id = OmegaConf.select(saved, "model.hf_model_id")
+    reference = OmegaConf.select(saved, "checkpoint.hf_source_path") or model_id or official
+    revision = OmegaConf.select(saved, "model.hf_model_revision") if reference == model_id else None
+    trust_remote_code = reference == official
+    source = Path(reference)
+    if revision and not source.is_absolute() and not source.is_dir():
+        from huggingface_hub import snapshot_download
+
+        # The pinned Bridge accepts a path but has no revision argument here.
+        # It reads the config and tokenizer from this directory during export.
+        reference = snapshot_download(
+            repo_id=reference,
+            revision=revision,
+            allow_patterns=["*.json", "*.jinja", "*.py", "*.txt", "tokenizer.model", "spiece.model"],
+        )
+    return reference, trust_remote_code
+
+
+@contextmanager
+def _serving_checkpoint(serving: dict, output_dir: Path) -> Iterator[str]:
+    """Prepare only the SFT iteration marked complete in this pipeline run."""
+    model_path = serving["model_path"]
+    checkpoint_format = serving.get("checkpoint_format")
+    if checkpoint_format != "megatron":
+        if checkpoint_format == "hf":
+            _check_hf_weights(Path(model_path))
+        yield str(model_path)
+        return
+
+    root = Path(model_path)
+    marker = root / "latest_checkpointed_iteration.txt"
+    iteration = int(marker.read_text().strip())
+    checkpoint = root / f"iter_{iteration:07d}"
+    if not checkpoint.is_dir():
+        raise FileNotFoundError(f"SFT iteration recorded in {marker} is missing: {checkpoint}")
+
+    # Bridge can also write an HF sidecar when the training config requests it.
+    sidecar = checkpoint / "hf"
+    if sidecar.is_dir():
+        with _sft_hf_checkpoint(sidecar, checkpoint, output_dir) as model:
+            yield model
+        return
+
+    from megatron.bridge import AutoBridge
+
+    from nemotron.steps._runners.convert import normalize_exported_tokenizer_config
+
+    # Keep the one-time export on the configured output filesystem. Remove it
+    # when vLLM and Gym finish, including after an evaluation failure.
+    with tempfile.TemporaryDirectory(dir=output_dir, prefix="sft-hf-") as export_dir:
+        # Use the checkpoint's own geometry. The tiny SFT recipe shares the
+        # Lightning architecture but has fewer layers and experts.
+        reference, trust_remote_code = _sft_hf_reference(checkpoint)
+        bridge = AutoBridge.from_auto_config(
+            megatron_path=str(checkpoint), hf_model_id=reference, trust_remote_code=trust_remote_code
+        )
+        _restore_native_layer_layout(bridge.hf_pretrained, checkpoint)
+        bridge.export_ckpt(megatron_path=str(checkpoint), hf_path=export_dir)
+        normalize_exported_tokenizer_config(export_dir)
+        with _sft_hf_checkpoint(Path(export_dir), checkpoint, output_dir) as model:
+            yield model
 
 
 def wait_for_endpoint(base_url: str, timeout_s: int, proc: subprocess.Popen | None = None) -> None:
@@ -268,6 +410,11 @@ def main() -> None:
     output_dir = Path(gym_cfg.get("output_dir", "results"))
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    with _serving_checkpoint(serving, output_dir) as model_path:
+        _run_evaluation({**serving, "model_path": model_path}, gym_cfg, benchmarks, output_dir)
+
+
+def _run_evaluation(serving: dict, gym_cfg: dict, benchmarks: list, output_dir: Path) -> None:
     model_path = str(serving["model_path"])
     base_url = f"http://{serving.get('host', '127.0.0.1')}:{serving.get('port', 8000)}/v1"
 

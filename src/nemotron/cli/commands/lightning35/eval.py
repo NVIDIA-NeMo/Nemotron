@@ -45,6 +45,7 @@ from nemo_runspec.evaluator import get_non_task_args, parse_task_flags
 from nemo_runspec.execution import (
     build_env_vars,
     create_executor,
+    create_slurm_executor,
     execute_cloud,
     execute_local,
     get_executor_type,
@@ -91,7 +92,7 @@ def _tasks_to_override(passthrough: list[str]) -> list[str]:
 # =============================================================================
 
 
-def _execute_eval(cfg: RecipeConfig):
+def _execute_eval(cfg: RecipeConfig, *, experiment=None):
     """Execute Gym evaluation via the standard runspec submission path."""
     # --stage is not supported for eval
     if cfg.stage:
@@ -114,6 +115,8 @@ def _execute_eval(cfg: RecipeConfig):
         cfg.argv,
         env_profile=env,
     )
+    if experiment is not None and get_executor_type(job_config.run.env, default="local") != "slurm":
+        raise typer.BadParameter("Gym evaluation can join an experiment only with a Slurm executor")
 
     for_remote = cfg.mode in ("run", "batch")
     display_job_config(job_config, for_remote=for_remote)
@@ -168,6 +171,7 @@ def _execute_eval(cfg: RecipeConfig):
             env_vars=env_vars,
             startup_commands=startup_commands,
             force_squash=cfg.force_squash,
+            experiment=experiment,
         )
 
 
@@ -179,6 +183,7 @@ def _execute_remote(
     env_vars: dict[str, str],
     startup_commands: list[str] | None,
     force_squash: bool,
+    experiment=None,
 ):
     """Execute via nemo-run with Slurm backend.
 
@@ -205,7 +210,7 @@ def _execute_remote(
         train_path=str(train_path),
     )
 
-    executor = create_executor(
+    executor_args = dict(
         env=env,
         env_vars=env_vars,
         packager=packager,
@@ -213,6 +218,12 @@ def _execute_remote(
         force_squash=force_squash,
         default_image=SPEC.image,
     )
+    if experiment is None:
+        executor = create_executor(**executor_args)
+    else:
+        # vLLM manages the GPUs itself. The composed Slurm job needs one
+        # Python driver, without a torchrun worker per GPU.
+        executor = create_slurm_executor(**executor_args, script_resources=SPEC.resources, launcher=None)
 
     recipe_name = SPEC.name.replace("/", "-")
     script_args = ["--config", REMOTE_CONFIG, *passthrough]
@@ -225,6 +236,9 @@ def _execute_remote(
         script_task = run.Script(path="bash", args=["-lc", full_cmd])
     else:
         script_task = run.Script(path=REMOTE_SCRIPT, args=script_args, entrypoint="python")
+
+    if experiment is not None:
+        return experiment.add(script_task, executor=executor, name=recipe_name)
 
     with run.Experiment(recipe_name) as exp:
         exp.add(script_task, executor=executor, name=recipe_name)

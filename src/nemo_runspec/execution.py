@@ -904,6 +904,11 @@ def create_slurm_executor(
         remote_job_dir=remote_job_dir,
     )
     setup_lines = _get_env(env, "setup_lines")
+    checkpoint_dir = _get_env(env, "shared_checkpoint_dir")
+    if checkpoint_dir:
+        mounts.append(f"{checkpoint_dir}:{checkpoint_dir}")
+        prepare_checkpoint = f"mkdir -p -m 700 -- {shlex.quote(str(checkpoint_dir))} || exit 1"
+        setup_lines = "\n".join(line for line in (setup_lines, prepare_checkpoint) if line)
     if secret_setup_lines:
         setup_lines = "\n".join(
             line for line in (secret_setup_lines, str(setup_lines) if setup_lines else None) if line
