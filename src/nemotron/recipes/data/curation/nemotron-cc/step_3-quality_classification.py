@@ -201,7 +201,7 @@ def run_classification(args: argparse.Namespace) -> None:
     # 2. Filter to English inline
     pipeline.add_stage(
         Filter(
-            filter_fn=lambda lang: lang == "EN",
+            filter_fn=lambda lang: isinstance(lang, str) and lang.lower() == "en",
             filter_field="language",
         )
     )
