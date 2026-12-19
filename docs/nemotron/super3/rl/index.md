@@ -229,7 +229,7 @@ All RL stages use the base NeMo-RL container:
 nvcr.io/nvidia/nemo-rl:v0.5.0.nemotron_3_super
 ```
 
-To build the container yourself, such as for ARM64, refer to [Build Docker Images](https://docs.nvidia.com/nemo/rl/0.5.0/docker.html) in the RL documentation.
+To build the container yourself, such as for ARM64, refer to [Build Docker Images](https://github.com/NVIDIA-NeMo/RL/blob/v0.5.0/docs/docker.md) in the RL documentation.
 
 #### SWE Container
 

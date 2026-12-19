@@ -246,7 +246,7 @@ uv run python examples/nemo_gym/run_grpo_nemo_gym.py \
     logger.wandb_enabled=True
 ```
 
-> **Note**: The default recipe requires 32 nodes with 8 GPUs each. See the [NeMo-RL cluster documentation](https://docs.nvidia.com/nemo/rl/latest/cluster.html) for Slurm configuration.
+> **Note**: The default recipe requires 32 nodes with 8 GPUs each. See the [NeMo-RL cluster documentation](https://docs.nvidia.com/nemo/rl/environment-start/cluster) for Slurm configuration.
 
 ### Configuration
 
