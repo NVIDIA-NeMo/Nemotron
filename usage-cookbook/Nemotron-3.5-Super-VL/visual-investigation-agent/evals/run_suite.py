@@ -17,10 +17,12 @@ import datetime as dt
 import json
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 import world
 from investigator.config import from_ablate, make
 from investigator.harness import RUNS, investigate
-from investigator.runs import load_run
+from investigator.runs import ROOT, load_run
 
 from . import checks, segments
 
@@ -32,6 +34,7 @@ def main():
     parser.add_argument("--ablate", choices=["playbook", "policy"])
     parser.add_argument("--config", help="JSON file of configuration changes (investigator/config.py)")
     args = parser.parse_args()
+    load_dotenv(ROOT / ".env")
     world.spec(args.scenario)  # fails early on an unknown world
     world.ensure(args.scenario, images=True)  # render the documents once, before the trials start
     config = make(json.loads(Path(args.config).read_text()), name=Path(args.config).stem) if args.config else from_ablate(args.ablate)
