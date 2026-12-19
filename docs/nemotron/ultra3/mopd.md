@@ -143,19 +143,20 @@ The training blends are published as
 [`nvidia/Nemotron-RL-Ultra-Training-Blends`](https://huggingface.co/datasets/nvidia/Nemotron-RL-Ultra-Training-Blends),
 one JSONL per stage: `rlvr1`, `rlvr2`, `ifbench`, `rlhf`, `reasoning`, `swe`, and
 `mopd`. Math rows that originate from `BytedTsinghua-SIA/DAPO-Math-17k` and
-`Skywork/Skywork-OR1-RL-Data` ship as placeholders; the bundled
-`fill_placeholders.py` restores them from the original datasets on Hugging Face.
+`Skywork/Skywork-OR1-RL-Data` ship as placeholders. The dataset includes
+[`fill_placeholders.py`](https://huggingface.co/datasets/nvidia/Nemotron-RL-Ultra-Training-Blends/blob/main/fill_placeholders.py)
+to restore them from the original datasets on Hugging Face.
 
 ```bash
 export DATA_DIR=/path/to/ultra/data
 
 # 1. Download the blends + fill_placeholders.py
-huggingface-cli download nvidia/Nemotron-RL-Ultra-Training-Blends \
+hf download nvidia/Nemotron-RL-Ultra-Training-Blends \
   --repo-type dataset --local-dir ultra-blends
 
 # 2. Restore the DAPO / Skywork placeholders into $DATA_DIR
 cd ultra-blends
-./fill_placeholders.py --input-dir . --output-dir "$DATA_DIR"   # requires uv
+uv run --script fill_placeholders.py --input-dir . --output-dir "$DATA_DIR"
 ```
 
 This produces `$DATA_DIR/{rlvr1,rlvr2,ifbench,rlhf,reasoning,swe,mopd}.jsonl`. Hold
