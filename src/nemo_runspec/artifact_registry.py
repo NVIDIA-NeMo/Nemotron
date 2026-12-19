@@ -19,9 +19,11 @@ Supports fsspec (local/S3/GCS) and W&B backends.
 
 import json
 import shutil
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from nemo_runspec.exceptions import ArtifactNotFoundError, ArtifactVersionNotFoundError
@@ -134,7 +136,7 @@ class ArtifactRegistry:
             if not self.root:
                 raise ValueError("root is required for fsspec backend")
             self.root.mkdir(parents=True, exist_ok=True)
-            self._load_index()
+            self._entries = self._read_index()
         elif backend == "wandb":
             if not self.wandb_project:
                 raise ValueError("wandb_project is required for wandb backend")
@@ -151,24 +153,33 @@ class ArtifactRegistry:
         """Get path to registry index file."""
         return self.root / ".art_index.json"
 
-    def _load_index(self) -> None:
-        """Load registry index from disk."""
+    def _read_index(self) -> dict[str, ArtifactEntry]:
+        """Read the current committed registry snapshot."""
         index_path = self._index_path()
-        if index_path.exists():
-            with open(index_path) as f:
-                data = json.load(f)
-            self._entries = {name: ArtifactEntry.from_dict(entry) for name, entry in data.items()}
+        if not index_path.exists():
+            return {}
+        with index_path.open() as f:
+            return {name: ArtifactEntry.from_dict(entry) for name, entry in json.load(f).items()}
 
-    def _save_index(self) -> None:
-        """Save registry index to disk."""
+    def _index_lock(self) -> AbstractContextManager:
+        """Serialize updates to the shared local index."""
+        from filelock import FileLock
+
+        # Other writers on a group-writable registry must be able to open the lock.
+        return FileLock(self.root / ".art_index.lock", mode=self.root.stat().st_mode & 0o666)
+
+    def _save_index(self, entries: dict[str, ArtifactEntry]) -> None:
+        """Replace the index while holding the writer lock."""
         index_path = self._index_path()
-        data = {name: entry.to_dict() for name, entry in self._entries.items()}
-
-        # Atomic write
         temp_path = index_path.with_suffix(".tmp")
-        with open(temp_path, "w") as f:
-            json.dump(data, f, indent=2)
-        temp_path.rename(index_path)
+        try:
+            with temp_path.open("w") as f:
+                json.dump({name: entry.to_dict() for name, entry in entries.items()}, f, indent=2)
+            temp_path.replace(index_path)
+        except Exception:
+            temp_path.unlink(missing_ok=True)
+            raise
+        self._entries = entries
 
     def publish(
         self,
@@ -200,49 +211,43 @@ class ArtifactRegistry:
         metadata: dict[str, Any] | None = None,
     ) -> ArtifactVersion:
         """Publish using fsspec backend."""
-        # Get or create entry
-        entry = self._entries.get(name)
-        if entry is None:
-            entry = ArtifactEntry(name=name)
-            self._entries[name] = entry
-
-        # Determine next version
-        latest = entry.latest_version()
-        next_version = (latest.version + 1) if latest else 1
-
-        # Create version directory
-        version_dir = self.root / name / f"v{next_version}"
-        version_dir.mkdir(parents=True, exist_ok=True)
-
-        # Copy artifact to registry
-        if source_path.is_dir():
-            # Copy directory contents
-            for item in source_path.iterdir():
-                dest = version_dir / item.name
+        artifact_dir = self.root / name
+        artifact_dir.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=artifact_dir, prefix=".publish-") as tmp:
+            staged = Path(tmp) / "payload"
+            staged.mkdir()
+            items = source_path.iterdir() if source_path.is_dir() else [source_path]
+            for item in items:
                 if item.is_dir():
-                    shutil.copytree(item, dest)
+                    shutil.copytree(item, staged / item.name)
                 else:
-                    shutil.copy2(item, dest)
-        else:
-            # Copy single file
-            shutil.copy2(source_path, version_dir / source_path.name)
+                    shutil.copy2(item, staged / item.name)
 
-        # Create version entry
-        version = ArtifactVersion(
-            version=next_version,
-            path=str(version_dir),
-            created_at=datetime.now().astimezone().isoformat(),
-            metadata=metadata or {},
-        )
-        entry.versions.append(version)
-
-        # Update latest alias
-        entry.aliases["latest"] = next_version
-
-        # Save index
-        self._save_index()
-
-        return version
+            with self._index_lock():
+                entries = self._read_index()
+                entry = entries.setdefault(name, ArtifactEntry(name=name))
+                latest = entry.latest_version()
+                number = latest.version + 1 if latest else 1
+                version_dir = artifact_dir / f"v{number}"
+                # An interrupted writer may have installed payloads before committing the index.
+                while version_dir.exists():
+                    number += 1
+                    version_dir = artifact_dir / f"v{number}"
+                version = ArtifactVersion(
+                    version=number,
+                    path=str(version_dir),
+                    created_at=datetime.now().astimezone().isoformat(),
+                    metadata=metadata or {},
+                )
+                entry.versions.append(version)
+                entry.aliases["latest"] = number
+                staged.rename(version_dir)
+                try:
+                    self._save_index(entries)
+                except Exception:
+                    version_dir.rename(staged)
+                    raise
+                return version
 
     def _publish_wandb(
         self,
@@ -414,15 +419,15 @@ class ArtifactRegistry:
             version: Version number to alias
         """
         if self.backend == "fsspec":
-            entry = self._entries.get(name)
-            if entry is None:
-                raise ArtifactNotFoundError(name)
-
-            if entry.get_version(version) is None:
-                raise ArtifactVersionNotFoundError(name, version)
-
-            entry.aliases[alias] = version
-            self._save_index()
+            with self._index_lock():
+                entries = self._read_index()
+                entry = entries.get(name)
+                if entry is None:
+                    raise ArtifactNotFoundError(name)
+                if entry.get_version(version) is None:
+                    raise ArtifactVersionNotFoundError(name, version)
+                entry.aliases[alias] = version
+                self._save_index(entries)
         elif self.backend == "wandb":
             # W&B has its own alias system
             api = self._wandb.Api()
