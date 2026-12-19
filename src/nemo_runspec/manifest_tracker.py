@@ -109,6 +109,7 @@ class ManifestTracker:
             raise ValueError(f"Artifact has no path set, cannot log: {artifact}")
         path_str = str(art_path.resolve()) if hasattr(art_path, "resolve") else str(art_path)
 
+        artifact_data = artifact.model_dump(mode="json")
         manifest = {
             "name": name,
             "version": version,
@@ -116,12 +117,10 @@ class ManifestTracker:
             "path": path_str,
             "created_at": artifact.created_at,
             "producer": artifact.producer or self.get_run_id(),
-            "metadata": artifact.metadata,
+            "metadata": artifact_data["metadata"],
             "inputs": artifact.get_input_uris(),
             "used_artifacts": used_refs,
         }
-
-        artifact_data = artifact.model_dump(mode="json")
 
         self._write_version_files(version_dir, manifest, artifact_data, name, version)
 
