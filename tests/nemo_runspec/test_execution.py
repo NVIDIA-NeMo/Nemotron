@@ -143,6 +143,29 @@ class TestCreateExecutorLocal:
         assert isinstance(executor, run.LocalExecutor)
 
 
+class TestCreateExecutorSlurm:
+    def test_assign_job_on_login_node(self, tmp_path):
+        import nemo_run as run
+
+        executor = create_executor(env={"executor": "slurm"}, env_vars={}, packager=run.Packager())
+        executor.assign("demo_1", str(tmp_path), "train", "train")
+
+        assert isinstance(executor.tunnel, run.LocalTunnel)
+        assert Path(executor.tunnel.job_dir).parts[-2:] == ("demo", "demo_1")
+
+    def test_assign_job_over_ssh(self, tmp_path, monkeypatch):
+        import nemo_run as run
+
+        monkeypatch.setattr(run.SSHTunnel, "connect", lambda self: None)
+        monkeypatch.setattr(run.SSHTunnel, "run", lambda self, command, **kwargs: None)
+        env = {"executor": "slurm", "tunnel": "ssh", "host": "cluster", "user": "tester", "remote_job_dir": "/jobs"}
+        executor = create_executor(env=env, env_vars={}, packager=run.Packager())
+        executor.assign("demo_1", str(tmp_path), "train", "train")
+
+        assert isinstance(executor.tunnel, run.SSHTunnel)
+        assert executor.tunnel.job_dir == "/jobs/demo/demo_1"
+
+
 # ---------------------------------------------------------------------------
 # create_executor tests — Docker
 # ---------------------------------------------------------------------------
