@@ -74,20 +74,14 @@ def _write_temp_pyproject(pyproject_data: dict, stage_dir: Path, exclude_deps: l
     buf.write(f'name = "{proj["name"]}"\n')
     buf.write(f'version = "{proj["version"]}"\n')
     buf.write(f'requires-python = "{proj["requires-python"]}"\n')
-    buf.write("dependencies = [\n")
-    for dep in proj.get("dependencies", []):
-        buf.write(f'  "{dep}",\n')
-    buf.write("]\n\n")
+    buf.write(f"dependencies = {_format_toml_value(proj.get('dependencies', []))}\n\n")
 
     # [project.optional-dependencies]
     optional_deps = proj.get("optional-dependencies", {})
     if optional_deps:
         buf.write("[project.optional-dependencies]\n")
         for extra, deps in optional_deps.items():
-            buf.write(f"{extra} = [\n")
-            for dep in deps:
-                buf.write(f'  "{dep}",\n')
-            buf.write("]\n")
+            buf.write(f"{_quote_toml_string(extra)} = {_format_toml_value(deps)}\n")
         buf.write("\n")
 
     uv = pyproject_data.get("tool", {}).get("uv", {})
@@ -106,10 +100,7 @@ def _write_temp_pyproject(pyproject_data: dict, stage_dir: Path, exclude_deps: l
 
     combined_exclude = list(dict.fromkeys([*uv.get("exclude-dependencies", []), *exclude_deps]))
     if combined_exclude:
-        buf.write("exclude-dependencies = [\n")
-        for dep in combined_exclude:
-            buf.write(f'  "{dep}",\n')
-        buf.write("]\n")
+        buf.write(f"exclude-dependencies = {_format_toml_value(combined_exclude)}\n")
     buf.write("\n")
 
     # [tool.uv.sources] — convert relative paths to absolute
@@ -131,8 +122,7 @@ def _write_temp_pyproject(pyproject_data: dict, stage_dir: Path, exclude_deps: l
     if "extra-build-dependencies" in uv:
         buf.write("[tool.uv.extra-build-dependencies]\n")
         for key, deps in uv["extra-build-dependencies"].items():
-            deps_str = "[" + ", ".join(f'"{d}"' for d in deps) + "]"
-            buf.write(f"{key} = {deps_str}\n")
+            buf.write(f"{_quote_toml_string(key)} = {_format_toml_value(deps)}\n")
         buf.write("\n")
 
     (temp_dir / "pyproject.toml").write_text(buf.getvalue())
