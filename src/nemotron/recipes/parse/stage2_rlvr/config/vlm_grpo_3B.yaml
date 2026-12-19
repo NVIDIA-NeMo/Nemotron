@@ -1,5 +1,5 @@
 # GRPO Algorithm Configuration
-# Examplar script for running GRPO on Qwen2.5-VL-3B-Instruct
+# Exemplar script for running GRPO on Qwen2.5-VL-3B-Instruct
 defaults: "grpo_math_1B.yaml"
 
 grpo:

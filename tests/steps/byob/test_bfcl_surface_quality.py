@@ -300,7 +300,7 @@ def test_unknown_surface_source_cannot_bypass_unchanged_check() -> None:
     with pytest.raises(ValueError, match="unknown surface source"):
         evaluate_deterministic_checks(
             [{"guard": "semantic_shape", "reason": "unchanged_surface"}],
-            surface_source="modle",
+            surface_source="modle",  # codespell:ignore
         )
 
 

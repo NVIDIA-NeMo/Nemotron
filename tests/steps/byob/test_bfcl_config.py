@@ -3238,8 +3238,10 @@ def test_generate_refuses_settings_it_would_otherwise_ignore(tmp_path: Path) -> 
             )
         )
 
-    with pytest.raises(ValueError, match="surface_generation has unknown keys: langauge"):
-        BfclConfig.from_yaml(_write_tiny_config(tmp_path, "typo.yaml", surface_generation={"langauge": "en"}))
+    with pytest.raises(ValueError, match="surface_generation has unknown keys: langauge"):  # codespell:ignore
+        BfclConfig.from_yaml(
+            _write_tiny_config(tmp_path, "typo.yaml", surface_generation={"langauge": "en"})  # codespell:ignore
+        )
 
     with pytest.raises(ValueError, match="judge_advisory must be null"):
         BfclConfig.from_yaml(

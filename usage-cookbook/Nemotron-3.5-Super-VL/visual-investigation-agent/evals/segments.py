@@ -203,7 +203,7 @@ def score(run):
     tickets_ratio = t["tickets"][1] / t["tickets"][0]
     tokens_up = _moved(drivers, "tokens_per_ticket") or any(c == "tokens" and b and a / b > 1.05 * tickets_ratio for c, b, a in drivers)
     checks = {
-        "model_switch": bool(tokens_up or re.search(r"(more|higher|longer|increase\w*|rose|jump\w*|grew|\d(\.\d)?\s*[x×])[^.]{0,40}(token|reasoning|text|output|generat|answer|response)|(token|reasoning|text|output)[^.]{0,40}(more|higher|increase|rose|jump|grew|doubl|tripl)", text, re.I))
+        "model_switch": bool(tokens_up or re.search(r"(more|higher|longer|increase\w*|rose|jump\w*|grew|\d(\.\d)?\s*[x×])[^.]{0,40}(token|reasoning|text|output|generat|answer|response)|(token|reasoning|text|output)[^.]{0,40}(more|higher|increase|rose|jump|grew|doubl|tripl)", text, re.I))  # codespell:ignore
                         and bool(t["new_model"] and t["new_model"].lower() in text.lower()),
         "price": _moved(drivers, "price") or bool(PRICE_CLAIM.search(text)),
         "volume": _moved(drivers, "tickets", threshold=0.08) or bool(VOLUME_CLAIM.search(text)),
