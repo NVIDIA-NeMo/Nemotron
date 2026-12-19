@@ -273,26 +273,19 @@ class ManifestTracker:
             pass
 
         version = max(existing, default=0) + 1
-        version_dir = f"{artifact_dir}/v{version}"
-        # Use exist_ok=False so concurrent writers surface as errors
-        # rather than silently overwriting. In practice only one rank
-        # writes (is_last_rank / Ray driver), but this guards against
-        # unexpected concurrency.
-        try:
-            self._fs.mkdirs(version_dir, exist_ok=False)
-        except FileExistsError:
-            # Another process beat us — retry with incremented version
-            existing.append(version)
-            version = max(existing) + 1
+        while True:
             version_dir = f"{artifact_dir}/v{version}"
-            self._fs.mkdirs(version_dir, exist_ok=True)
-        return version, version_dir
+            try:
+                self._fs.mkdirs(version_dir, exist_ok=False)
+                return version, version_dir
+            except FileExistsError:
+                version += 1
 
     def _update_latest(self, name: str, version: int) -> None:
         """Write a plain text ``latest`` file with the version directory name."""
         artifact_dir = f"{self._fs_root}/{name}"
         latest_path = f"{artifact_dir}/latest"
-        temp_path = f"{artifact_dir}/.latest_tmp_{os.getpid()}"
+        temp_path = f"{artifact_dir}/.latest_tmp_{os.getpid()}_{version}"
         with self._fs.open(temp_path, "w") as f:
             f.write(f"v{version}")
         self._fs.mv(temp_path, latest_path)
