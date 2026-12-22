@@ -12,7 +12,7 @@
 #
 # [tool.runspec.config]
 # dir = "./config"
-# default = "default"
+# default = "nemotron-3.5"
 #
 # [tool.runspec.resources]
 # nodes = 1
@@ -44,14 +44,14 @@ Supports evaluation of:
 - Nemotron 3.5 multimodal checkpoints and vLLM classifiers
 
 Usage:
-    # With default config
-    nemotron rerank eval -c default
+    # With the Llama config
+    nemotron rerank eval -c llama
 
     # With CLI overrides
-    nemotron rerank eval -c default finetuned_model_path=/path/to/model
+    nemotron rerank eval -c llama finetuned_model_path=/path/to/model
 
     # Evaluate NIM endpoint
-    nemotron rerank eval -c default eval_nim=true nim_url=http://localhost:8000
+    nemotron rerank eval -c llama eval_nim=true nim_url=http://localhost:8000
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ from nemo_runspec.config.pydantic_loader import RecipeSettings, load_config, par
 from nemotron.recipes.rerank._trust import validate_trust_remote_code
 
 STAGE_PATH = Path(__file__).parent
-DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "default.yaml"
+DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.5.yaml"
 
 _NEMOTRON_3_5_RETRIEVERS = {
     "nvidia/Nemotron-3.5-Rerank-1B-BF16": "nvidia/Nemotron-3.5-Embed-1B-BF16",

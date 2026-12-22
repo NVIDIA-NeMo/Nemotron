@@ -258,7 +258,7 @@ def test_saved_and_dense_candidates_preserve_matching_query_document_ids(tmp_pat
         )
 
 
-@pytest.mark.parametrize("profile,extra", [("default", "text"), ("nemotron-3.5", "vl")])
+@pytest.mark.parametrize("profile,extra", [("llama", "text"), ("nemotron-3.5", "vl")])
 def test_local_cli_selects_matching_dependency_extra(monkeypatch, profile, extra):
     from nemo_runspec import execution
     from nemotron.cli.commands.rerank import eval as cli_eval

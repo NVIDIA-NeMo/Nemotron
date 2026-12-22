@@ -12,7 +12,7 @@
 #
 # [tool.runspec.config]
 # dir = "./config"
-# default = "default"
+# default = "nemotron-3.5"
 #
 # [tool.runspec.resources]
 # nodes = 1
@@ -38,14 +38,14 @@ Fine-tunes a reranking model using cross-entropy classification loss
 with prepared training data from rerank Stage 1 prep.
 
 Usage:
-    # With default config
-    nemotron rerank finetune -c default
+    # With the Llama config
+    nemotron rerank finetune -c llama
 
     # With custom config
     nemotron rerank finetune -c /path/to/config.yaml
 
     # With CLI overrides
-    nemotron rerank finetune -c default base_model=nvidia/llama-nemotron-rerank-1b-v2
+    nemotron rerank finetune -c llama base_model=nvidia/llama-nemotron-rerank-1b-v2
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ from nemotron.recipes._retrieval.checkpoint import report_checkpoint_resources
 from nemotron.recipes.rerank._trust import validate_trust_remote_code
 
 STAGE_PATH = Path(__file__).parent
-DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "default.yaml"
+DEFAULT_CONFIG_PATH = STAGE_PATH / "config" / "nemotron-3.5.yaml"
 
 # Use NEMO_RUN_DIR for output when running via nemo-run
 _OUTPUT_BASE = Path(os.environ.get("NEMO_RUN_DIR", "."))
@@ -391,7 +391,7 @@ def run_finetune(cfg: FinetuneConfig) -> Path:
     if not cfg.train_data_path.exists():
         print(f"Error: Training data not found: {cfg.train_data_path}", file=sys.stderr)
         prep_command = (
-            "nemotron embed prep -c nemotron-3.5" if cfg.model_family == "nemotron_3_5" else "nemotron rerank prep"
+            "nemotron rerank prep -c nemotron-3.5" if cfg.model_family == "nemotron_3_5" else "nemotron rerank prep -c llama"
         )
         print(f"       Run '{prep_command}' first and set train_data_path to its output.", file=sys.stderr)
         sys.exit(1)

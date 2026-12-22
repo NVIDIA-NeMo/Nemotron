@@ -37,6 +37,9 @@ from nemo_runspec.env import parse_env
 from nemo_runspec.execution import build_env_vars
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemo_runspec.recipe_typer import RecipeMeta
+from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_execution_mode
+from nemotron.cli.commands.embed.prep import _execute_uv_local
+from nemotron.cli.commands.rerank._data import validate_data_overrides
 from nemotron.recipes.embed.stage1_data_prep.data_prep import DataPrepConfig
 
 # Use embed's script but rerank's config directory
@@ -50,7 +53,7 @@ META = RecipeMeta(
     script_path=SCRIPT_PATH,
     config_dir=str(RERANK_CONFIG_DIR),
     config_model=DataPrepConfig,
-    default_config="default",
+    default_config=DEFAULT_PROFILE,
     input_artifacts={"data": "SDG output (synthetic Q&A pairs)"},
     output_artifacts={"data": "Training data (mined + unrolled, Automodel format)"},
 )
@@ -58,7 +61,10 @@ META = RecipeMeta(
 
 def _execute_prep(cfg: RecipeConfig, *, experiment=None):
     """Execute data prep with rerank output paths."""
-    train_config = parse_config(cfg.ctx, RERANK_CONFIG_DIR, "default")
+    if (cfg.config or DEFAULT_PROFILE) == "nemotron-3.5":
+        validate_data_overrides("prep", cfg.dotlist)
+    train_config = parse_config(cfg.ctx, RERANK_CONFIG_DIR, META.default_config)
+    validate_execution_mode(META, cfg, train_config)
     env = parse_env(cfg.ctx)
 
     script_path = SCRIPT_PATH if cfg.mode == "local" else SCRIPT_REMOTE
@@ -105,17 +111,6 @@ def _execute_prep(cfg: RecipeConfig, *, experiment=None):
             force_squash=cfg.force_squash,
             experiment=experiment,
         )
-
-
-def _execute_uv_local(train_path: Path, passthrough: list[str]) -> None:
-    """Execute data prep locally via UV isolated environment."""
-    from nemo_runspec.execution import execute_uv_local_from_spec
-
-    execute_uv_local_from_spec(
-        spec=SPEC,
-        train_path=train_path,
-        passthrough=passthrough,
-    )
 
 
 def _execute_remote(

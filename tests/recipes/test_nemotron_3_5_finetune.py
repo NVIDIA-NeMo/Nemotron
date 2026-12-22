@@ -505,8 +505,8 @@ def test_released_reranker_profile_and_runtime_pin():
     assert cfg.base_model == "nvidia/Nemotron-3.5-Rerank-1B-BF16"
     assert cfg.model_revision == "3beced21c39e9b7749480654af0a73fa9b343d4d"
     assert cfg.model_family == "nemotron_3_5" and cfg.temperature == 0.05
-    legacy = load_pydantic_config(stage / "config/default.yaml", [], rerank_train.FinetuneConfig)
-    assert cfg.checkpoint_dir != legacy.checkpoint_dir
+    llama = load_pydantic_config(stage / "config/llama.yaml", [], rerank_train.FinetuneConfig)
+    assert cfg.checkpoint_dir != llama.checkpoint_dir
     assert cfg.checkpoint_dir.parts[-4:] == ("rerank", "nemotron-3.5", "stage2_finetune", "checkpoints")
     project = tomllib.loads((stage / "pyproject.toml").read_text())
     assert project["tool"]["uv"]["sources"]["nemo-automodel"]["url"].endswith(

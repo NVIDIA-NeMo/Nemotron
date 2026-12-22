@@ -36,6 +36,7 @@ from nemo_runspec.env import parse_env
 from nemo_runspec.execution import build_env_vars
 from nemo_runspec.recipe_config import RecipeConfig, parse_recipe_config
 from nemo_runspec.recipe_typer import RecipeMeta
+from nemotron.cli.commands._retrieval import DEFAULT_PROFILE, validate_stage_config
 from nemotron.recipes.embed.stage4_export.export import ExportConfig
 
 SCRIPT_PATH = "src/nemotron/recipes/embed/stage4_export/export.py"
@@ -47,7 +48,7 @@ META = RecipeMeta(
     script_path=SCRIPT_PATH,
     config_dir=str(SPEC.config_dir),
     config_model=ExportConfig,
-    default_config=SPEC.config.default,
+    default_config=DEFAULT_PROFILE,
     input_artifacts={"model": "Fine-tuned model checkpoint to export"},
     output_artifacts={"model": "Exported model (ONNX / TensorRT)"},
 )
@@ -55,7 +56,8 @@ META = RecipeMeta(
 
 def _execute_export(cfg: RecipeConfig, *, experiment=None):
     """Execute export with visible execution logic."""
-    train_config = parse_config(cfg.ctx, SPEC.config_dir, SPEC.config.default)
+    validate_stage_config(META, cfg.config)
+    train_config = parse_config(cfg.ctx, SPEC.config_dir, META.default_config)
     env = parse_env(cfg.ctx)
 
     script_path = SCRIPT_PATH if cfg.mode == "local" else SCRIPT_REMOTE

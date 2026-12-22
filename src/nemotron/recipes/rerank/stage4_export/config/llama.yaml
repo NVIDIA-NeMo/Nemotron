@@ -4,12 +4,12 @@
 # for optimized inference deployment.
 #
 # Usage:
-#   nemotron rerank export -c default
-#   nemotron rerank export -c default export_to_trt=false
-#   nemotron rerank export -c default model_path=/path/to/model
+#   nemotron rerank export -c llama
+#   nemotron rerank export -c llama export_to_trt=false
+#   nemotron rerank export -c llama model_path=/path/to/model
 #
 # Remote execution (Slurm):
-#   nemotron rerank export -c default --run my-cluster
+#   nemotron rerank export -c llama --run my-cluster
 
 # Execution environment configuration
 run:

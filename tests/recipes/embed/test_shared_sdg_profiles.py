@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 PROFILE_PATHS = [
     REPO_ROOT / "src/nemotron/recipes/embed/stage0_sdg/config/nemotron-3.yaml",
     REPO_ROOT / "src/nemotron/recipes/embed/stage0_sdg/config/llama.yaml",
-    REPO_ROOT / "src/nemotron/recipes/rerank/stage0_sdg/config/default.yaml",
+    REPO_ROOT / "src/nemotron/recipes/rerank/stage0_sdg/config/llama.yaml",
 ]
 
 
@@ -38,7 +38,7 @@ def test_shared_generation_profile_builds_released_package_config(
 
 
 def test_rerank_preparation_profile_uses_exact_generation_handoff() -> None:
-    profile_path = REPO_ROOT / "src/nemotron/recipes/rerank/stage1_prep/config/default.yaml"
+    profile_path = REPO_ROOT / "src/nemotron/recipes/rerank/stage1_prep/config/llama.yaml"
     raw_config = OmegaConf.to_container(load_config(profile_path), resolve=True)
     raw_config.pop("run", None)
 

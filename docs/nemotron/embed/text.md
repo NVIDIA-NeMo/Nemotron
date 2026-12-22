@@ -21,7 +21,8 @@ profile that supplies the model's runtime settings and artifact contracts.
 The `nemotron-3` profile replaces the former `default` profile. Update
 `-c default` to `-c nemotron-3` and any embedding `config/default.yaml` paths to
 `config/nemotron-3.yaml`. Model settings and artifact paths are unchanged.
-Omitting `-c` still selects `nemotron-3`; use an explicit profile in scripts.
+Omitting `-c` now selects `nemotron-3.5`. Use `-c nemotron-3` in scripts that
+relied on the previous default.
 
 With `-c nemotron-3.5`, start with `source_directory.path=./documents`. The recipe
 prepares source records automatically. Use explicit JSONL when you need custom

@@ -96,18 +96,23 @@ class TestDryRun:
 
 
 @pytest.mark.parametrize("stage", STAGES, ids=lambda stage: stage["command"])
-def test_omitted_selector_uses_nemotron_3_profile(stage, monkeypatch):
+def test_omitted_selector_uses_nemotron_3_5_profile(stage, monkeypatch):
     module = import_module(stage["cli_module"])
     captured = []
     monkeypatch.setattr(module, "display_job_config", lambda job, **_: captured.append(job))
     args = ["embed", stage["command"], "-d"]
     monkeypatch.setattr(sys, "argv", ["nemotron", *args])
     result = runner.invoke(app, args)
+    if stage["command"] == "export":
+        assert result.exit_code != 0
+        assert "deploys directly" in result.output
+        return
     assert result.exit_code == 0, f"{result.output}\n{result.exception}"
-    assert module.SPEC.config.default == module.META.default_config == "nemotron-3"
+    assert module.SPEC.config.default == module.META.default_config == "nemotron-3.5"
+    path = stage["yaml_path"].with_name("nemotron-3.5.yaml")
     config_module = import_module(stage["config_model_path"])
-    assert config_module.DEFAULT_CONFIG_PATH == stage["yaml_path"]
-    expected = OmegaConf.to_container(load_config(stage["yaml_path"]), resolve=True)
+    assert config_module.DEFAULT_CONFIG_PATH == path
+    expected = OmegaConf.to_container(load_config(path), resolve=True)
     actual = OmegaConf.to_container(captured[0], resolve=True)
     for key, value in expected.items():
         if key != "run":
@@ -125,12 +130,13 @@ def test_removed_default_profile_is_rejected(command, monkeypatch):
 
 @pytest.mark.parametrize("selector", [[], ["-c", "nemotron-3"], ["-c", "llama"], ["-c", "nemotron-3.5"]])
 def test_named_pipeline_profiles_preview_supported_stages(selector, monkeypatch):
-    last_stage = "eval" if "nemotron-3.5" in selector else "deploy"
+    last_stage = "eval" if not selector or "nemotron-3.5" in selector else "deploy"
     args = ["embed", "run", *selector, "-d", "--to", last_stage]
     monkeypatch.setattr(sys, "argv", ["nemotron", *args])
     result = runner.invoke(app, args)
     assert result.exit_code == 0, f"{result.output}\n{result.exception}"
     assert "Dry run" in result.output
+    assert f"Config: {selector[-1] if selector else 'nemotron-3.5'}" in result.output
 
 
 def test_existing_custom_config_path_remains_usable(tmp_path, monkeypatch):

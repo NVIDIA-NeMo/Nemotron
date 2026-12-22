@@ -1,0 +1,3 @@
+# Share the multimodal generator with embed and keep reranker runs separate.
+defaults: ../../../embed/stage0_sdg/config/nemotron-3.5.yaml
+artifact_root: ${oc.env:NEMO_RUN_DIR,.}/output/rerank/nemotron-3.5

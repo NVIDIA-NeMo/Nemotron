@@ -1,0 +1,5 @@
+# Reuse embed's portable bundle reader and hard-negative miner.
+defaults: ../../../embed/stage1_data_prep/config/nemotron-3.5.yaml
+artifact_root: ${oc.env:NEMO_RUN_DIR,.}/output/rerank/nemotron-3.5
+output_dir: ${artifact_root}/stage1_prep
+artifact_recipe: rerank
