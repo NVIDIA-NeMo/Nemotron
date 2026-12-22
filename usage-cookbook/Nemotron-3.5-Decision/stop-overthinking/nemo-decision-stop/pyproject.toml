@@ -1,0 +1,20 @@
+[project]
+name = "nemo-decision-stop"
+version = "0.1.0"
+description = "NeMo Helix inference middleware: NVIDIA Nemotron 3.5 Decision stops NVIDIA Nemotron 3.5 Super's thinking once the answer has settled (prototype)"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+  "httpx[socks]>=0.28",
+  "pydantic>=2",
+  "transformers==5.23.0",
+]
+
+[project.entry-points."nemo.inference_middleware"]
+decision-stop = "nemo_decision_stop.middleware:DecisionStopMiddleware"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -30,7 +30,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
 
@@ -64,7 +64,7 @@ jobs:
           printf '%s\n' "${BASE_REF}" > review-s3-metadata/base_ref
 
       - name: Upload Sphinx docs artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: review-s3-sphinx
           path: docs/_build/html/
@@ -72,7 +72,7 @@ jobs:
           retention-days: 1
 
       - name: Upload Review S3 metadata
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: review-s3-metadata
           path: review-s3-metadata/
