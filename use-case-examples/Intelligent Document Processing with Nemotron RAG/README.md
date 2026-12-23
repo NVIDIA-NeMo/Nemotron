@@ -41,6 +41,7 @@ The pipeline handles:
 - Python 3.12
 - **NVIDIA API Key**: Required for the Generation NIM (`nemotron-3.5-lightning-30b-a3b`).
 - **Dependencies**: `nv-ingest`, `pymilvus`, `pillow`, `transformer`, etc.
+- **System libraries (Linux)**: On minimal Linux images (e.g. Docker, GitHub Codespaces), install the libraries OpenCV needs (OpenCV is used by `nv-ingest`): `sudo apt-get install -y libgl1 libglib2.0-0` (drop `sudo` if you are already root).
 
 ## 🚀 Quick Start
 
