@@ -12,9 +12,9 @@ reached over HTTP, so the first question is who serves it:
 > **Is your benchmark in the launcher registry?** Check with
 > `nemo-evaluator-launcher ls tasks`. If it is, use this step — including for
 > instruct models (see the `instruct_en` suite). If it exists only in NeMo Gym,
-> use [`gym_eval`](gym_eval/README.md), which also handles agentic and tool-use
-> benchmarks this step cannot: it parses tool calls and reasoning traces, and
-> serves an HF checkpoint with vLLM in-job.
+> use [NeMo Gym](https://github.com/NVIDIA-NeMo/Gym), which also handles agentic
+> and tool-use benchmarks this step cannot: it parses tool calls and reasoning
+> traces, and serves an HF checkpoint with vLLM in-job.
 
 Use this README to run an eval; use [REFERENCE.md](REFERENCE.md) for mechanics,
 [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for failures, and `step.toml` for the
@@ -75,8 +75,8 @@ MMLU_PROX_LANG=hi uv run nemotron steps run eval/model_eval \
 
 Base models want the completions suites, instruct models the chat suites.
 **Both need `EVAL_TOKENIZER`** — lm-evaluation-harness loads a tokenizer
-client-side either way. Reach for [`gym_eval`](gym_eval/README.md) when a benchmark is
-Gym-only, or when it needs tool-call or reasoning-trace parsing.
+client-side either way. Reach for [NeMo Gym](https://github.com/NVIDIA-NeMo/Gym) when a
+benchmark is Gym-only, or when it needs tool-call or reasoning-trace parsing.
 
 ## Finding A Benchmark
 

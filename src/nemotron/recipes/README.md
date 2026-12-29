@@ -16,7 +16,7 @@ Recipes are complete training pipelines that take you from raw data to a fully t
 | Recipe | Description | Status |
 |--------|-------------|--------|
 | [nano3](./nano3/) | Nemotron Nano 3 (31.6B total / 3.6B active params) - 3-stage training pipeline | Available |
-| [evaluator](./evaluator/) | Pre-built evaluation configs for Nemotron models using NeMo Evaluator | Available |
+| evaluator | Pre-built evaluation configs for Nemotron models using NeMo Evaluator | Planned |
 | [embed](../../../docs/nemotron/embed/index.md) | Text and multimodal embedding adaptation, evaluation, and deployment | Available |
 | [rerank](../../../docs/nemotron/rerank/index.md) | Text and multimodal reranker adaptation, evaluation, and deployment | Available |
 | [parse](../../../docs/nemotron/parse/index.md) | Shared Parse SFT/RLVR training; dental reference data preparation, rewards and evaluation | v1 (H200) |
