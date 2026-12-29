@@ -4,7 +4,7 @@ This example walks through LoRA fine-tuning of **Nemotron-3 Ultra** for the Text
 using [NeMo Megatron-Bridge](https://github.com/NVIDIA-NeMo/Megatron-Bridge). Everything is
 driven from a single notebook: [`mbridge_lora_cookbook.ipynb`](mbridge_lora_cookbook.ipynb).
 
-If you've seen the [Nemotron-3 Super](../../Nemotron-3-Super/lora-text2sql) version, this follows
+If you've seen the [Nemotron-3 Super](../../../Nemotron-3-Super/lora-text2sql) version, this follows
 the same spirit — prepare data, convert the checkpoint, fine-tune with LoRA — with one important
 difference: **Ultra is a 550B-total / A55B-active hybrid Mamba-Transformer MoE, which doesn't fit
 on a single node.** So instead of running steps inline with `torchrun`, each step here is submitted
