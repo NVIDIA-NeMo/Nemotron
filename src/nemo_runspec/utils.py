@@ -55,6 +55,21 @@ def resolve_run_interpolations(obj: Any, run_data: dict) -> Any:
         return obj
 
 
+def _is_within_repo_root(path: str, repo_root: str) -> bool:
+    """Return whether ``path`` is the repo root or a descendant of it.
+
+    A raw ``startswith`` check treats sibling paths such as ``/local/repo2``
+    as inside ``/local/repo``. Empty roots and roots that already end in
+    ``/`` keep the historical prefix behavior so callers that pass ``/`` or
+    ``""`` are unchanged.
+    """
+    if not path.startswith(repo_root):
+        return False
+    if not repo_root or repo_root.endswith("/"):
+        return True
+    return len(path) == len(repo_root) or path[len(repo_root)] == "/"
+
+
 def rewrite_paths_for_remote(obj: Any, repo_root: Path | str) -> Any:
     """Recursively rewrite paths for remote execution.
 
@@ -89,7 +104,7 @@ def rewrite_paths_for_remote(obj: Any, repo_root: Path | str) -> Any:
             return f"/nemo_run{suffix}"
 
         # Rewrite absolute paths under repo_root to /nemo_run/code/...
-        if obj.startswith(repo_root_str):
+        if _is_within_repo_root(obj, repo_root_str):
             rel_path = obj[len(repo_root_str) :].lstrip("/")
             return f"/nemo_run/code/{rel_path}"
 
