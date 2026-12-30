@@ -78,7 +78,7 @@ The linked stage guides (SFT / RL / Evaluate) call out each stage's specific lim
 
 - **Slurm cluster** with GPU nodes for SFT, RL, and evaluation — see [Execution through NeMo-Run](../../nemo_runspec/nemo-run.md)
 - **[Weights & Biases](../wandb.md)** for experiment tracking and [artifact lineage](../artifacts.md)
-- **Build-capable execution profile** for `nemotron omni3 build <stage>` jobs
+- **Build-capable execution profile** for `nemotron kit slurm build <profile> --recipe omni3 --stage sft|rl` jobs
 - **GA checkpoint**: [nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16](https://huggingface.co/nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16) (BF16 weights). FP8 and NVFP4 quantization paths are supported by the inference engines listed in [`inference.md`](./inference.md#inference-engines).
 
 ### Installation
@@ -103,10 +103,17 @@ executor = "slurm"
 account = "YOUR-ACCOUNT"
 partition = "batch"
 run_partition = "interactive"
-# Build-context overrides — used by `omni3 build sft|rl` only. The build
-# is CPU-only and writes its OCI archive to `build_cache_dir`, which
-# must be a cluster-visible (e.g. Lustre) path because the dispatcher
-# mounts it into the build container.
+# `kit slurm build` always connects over SSH and requires these fields.
+host = "cluster.example.com"
+user = "YOUR-USER"
+remote_job_dir = "/lustre/.../users/YOUR-USER/nemotron-jobs"
+# Registry the build job pushes to before the host imports the image
+# with enroot. Use a repository path you can push to and pull from.
+build_registry = "registry.example.com/YOUR-USER/nemotron"
+# Build-context overrides — used by `kit slurm build` only. The build
+# is CPU-only. Podman pushes the image to `build_registry`; the host
+# then imports it into `build_cache_dir/containers/`, which must be a
+# cluster-visible (e.g. Lustre) path.
 build_partition = "cpu"
 build_time = "02:00:00"
 build_cache_dir = "/lustre/.../users/YOUR-USER/.cache/nemotron"
@@ -117,9 +124,9 @@ mounts = ["/lustre:/lustre"]
 ```
 
 > See [How container builds authenticate](../../nemo_runspec/nemo-run.md#how-the-build-container-authenticates-with-private-registries)
-> for how the dispatcher reuses your existing
-> `~/.config/enroot/.credentials` to pull `nvcr.io` images inside the
-> build container — no separate podman login required.
+> for how the builder reuses `~/.config/enroot/.credentials` on the
+> cluster so podman can pull gated `nvcr.io` base images — no separate
+> podman login required for that pull.
 
 ### Run the Pipeline
 
@@ -127,7 +134,7 @@ mounts = ["/lustre:/lustre"]
 
 ```console
 // Stage 0: SFT
-$ uv run nemotron omni3 build sft --run YOUR-CLUSTER
+$ uv run nemotron kit slurm build YOUR-CLUSTER --recipe omni3 --stage sft
 $ uv run nemotron omni3 data prep sft --run YOUR-CLUSTER
 $ uv run nemotron omni3 model import pretrain --run YOUR-CLUSTER \
     --hf-model nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16 \
@@ -135,7 +142,7 @@ $ uv run nemotron omni3 model import pretrain --run YOUR-CLUSTER \
 $ uv run nemotron omni3 sft --run YOUR-CLUSTER
 
 // Stage 1.1: RL MPO
-$ uv run nemotron omni3 build rl --run YOUR-CLUSTER
+$ uv run nemotron kit slurm build YOUR-CLUSTER --recipe omni3 --stage rl
 $ uv run nemotron omni3 data prep rl -c mpo --run YOUR-CLUSTER
 $ uv run nemotron omni3 rl mpo --run YOUR-CLUSTER
 
@@ -151,7 +158,7 @@ $ uv run nemotron omni3 rl vision --run YOUR-CLUSTER
 
 </div>
 
-> **Note**: `omni3 build` submits a short CPU-only container build job through [NeMo-Run](../../nemo_runspec/nemo-run.md). The build produces `${build_cache_dir}/containers/omni3-{sft,rl}.sqsh` (squashfs) which pyxis mounts directly at training time — no per-job `enroot import`.
+> **Note**: `kit slurm build` submits a CPU-only Slurm job that builds the stage Dockerfile with podman, pushes the image to `build_registry`, and imports it on the host with `enroot import` into `${build_cache_dir}/containers/omni3-{sft,rl}.sqsh`. Training jobs mount that squashfs directly. Point `container_image` at the same path if it differs from the runspec default under `~/.cache/nemotron/containers/`. Preview the plan with `--dry-run`.
 
 ## Resources
 
@@ -200,7 +207,7 @@ The upstream synthetic-data pipeline lives outside the family tree under `src/ne
 
 ### Stage 0: SFT
 
-Omni SFT owns its own `Dockerfile`, `data_prep.py`, and `train.py` (built via the `nemotron omni3 build sft` dispatcher). The stage ports the Valor32k flow plus LoRA/PEFT variants for image-text and audio-text tuning. The released open-data configs target shorter sequence lengths; the upstream 16K → 49K → 262K progressive schedule is documented in [`architecture.md`](./architecture.md#progressive-context-scaling).
+Omni SFT owns its own `Dockerfile`, `data_prep.py`, and `train.py` (built via `nemotron kit slurm build <profile> --recipe omni3 --stage sft`). The stage ports the Valor32k flow plus LoRA/PEFT variants for image-text and audio-text tuning. The released open-data configs target shorter sequence lengths; the upstream 16K → 49K → 262K progressive schedule is documented in [`architecture.md`](./architecture.md#progressive-context-scaling).
 
 → [SFT Guide](./sft.md)
 
@@ -236,18 +243,20 @@ Usage: nemotron omni3 [OPTIONS] COMMAND [ARGS]...
 
  Omni3 training recipe
 
-╭─ Infrastructure ─────────────────────────────────────────────────────────╮
-│ build      Build an Omni3 stage container via podman on the cluster.     │
-╰───────────────────────────────────────────────────────────────────────────╯
 ╭─ Commands ────────────────────────────────────────────────────────────────╮
 │ data       Data preparation commands                                      │
-│ model      Model import/export/eval commands                              │
-│ rl         Reinforcement learning sub-stages                              │
+│ model      Model conversion and lifecycle commands                        │
+│ rl         Reinforcement learning sub-stages (MPO, text-only RL, vision RL)│
 ╰───────────────────────────────────────────────────────────────────────────╯
 ╭─ Training Stages ─────────────────────────────────────────────────────────╮
 │ sft        Run omni3 supervised fine-tuning.                              │
 ╰───────────────────────────────────────────────────────────────────────────╯
+╭─ Pipeline ────────────────────────────────────────────────────────────────╮
+│ pipe       Run the Omni SFT -> MPO -> text RL -> vision RL pipeline.      │
+╰───────────────────────────────────────────────────────────────────────────╯
 ```
+
+Container images are built with `uv run nemotron kit slurm build <profile> --recipe omni3 --stage sft|rl`.
 
 </div>
 

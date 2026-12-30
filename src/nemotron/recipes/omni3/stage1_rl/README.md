@@ -22,13 +22,13 @@ The full upstream RL alignment runs **20 datasets across 25 environments / ~2.3M
 | `stage1_mpo/`, `stage2_text_rl/`, `stage3_vision_rl/` | Per-sub-stage launcher + config |
 | `config/data_prep/` | Per-sub-stage data prep YAMLs |
 
-The build pipeline (podman → enroot → squashfs) lives in the CLI dispatcher at `src/nemotron/cli/commands/omni3/build.py`; `nemotron omni3 build rl` invokes it.
+The build pipeline (podman build/push, then host `enroot import`) lives in `src/nemotron/cli/kit/slurm/build.py`; `nemotron kit slurm build <profile> --recipe omni3 --stage rl` invokes it.
 
 ## Quick start
 
 ```bash
 # 1. Build the container (~25-40 min, downloads ~30 GB of base CUDA + builds vllm fork)
-uv run nemotron omni3 build rl --run YOUR-CLUSTER
+uv run nemotron kit slurm build YOUR-CLUSTER --recipe omni3 --stage rl
 
 # 2. Prepare data for each sub-stage (auto-downloads from HF if not pre-staged)
 uv run nemotron --batch prep omni3 data prep rl -c mpo
@@ -55,20 +55,24 @@ For the full per-sub-stage data prep details (output cache shapes, helper script
 
 ## Container image
 
-The build dispatcher saves the image as a squashfs file at:
+The build command pushes the image to `build_registry`, then imports it on the cluster host as a squashfs file at:
 
 ```text
 ${build_cache_dir}/containers/omni3-rl.sqsh
 ```
 
-where `build_cache_dir` is the env.toml profile key (typically a Lustre path on a slurm cluster). Pyxis mounts the squashfs file directly at training time — no per-job `enroot import` step.
+where `build_cache_dir` is the env.toml profile key (typically a Lustre path on a slurm cluster). Pyxis mounts the squashfs file directly at training time.
 
 The Dockerfile mirrors NeMo-RL's `docker/Dockerfile` body (clones `NVIDIA/NeMo-RL @ nano-v3-omni` recursively, runs `tools/build-custom-vllm.sh` against the in-tree `3rdparty/vllm` submodule, then `uv sync` with the `vllm` / `mcore` / `automodel` / `--all-groups` extras). The omni vllm fork at [`aroshanghias-nvd/vllm`](https://github.com/aroshanghias-nvd/vllm) (branch `nano-v3-vl`) wires in via the upstream submodule definition — no override needed in this Dockerfile.
 
-For remote (`--run`/`--batch`) builds, set the host-side cache directory in your env.toml profile:
+Set the SSH, registry, and cache fields in your env.toml profile:
 
 ```toml
 [<profile>]
+host = "<cluster-login>"
+user = "<username>"
+remote_job_dir = "/lustre/.../nemotron-jobs"
+build_registry = "<registry>/<repository>"
 build_partition = "<cpu-partition>"   # CPU-only build job
 build_cache_dir = "/lustre/.../.cache/nemotron"
 ```

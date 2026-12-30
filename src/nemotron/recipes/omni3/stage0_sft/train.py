@@ -5,7 +5,7 @@
 # docs = "https://raw.githubusercontent.com/NVIDIA-NeMo/Nemotron/main/docs/runspec/v1/spec.md"
 # name = "omni3/sft"
 # image = "/home/${oc.env:USER}/.cache/nemotron/containers/omni3-sft.sqsh"
-# setup = "Build the Omni SFT container with `nemotron omni3 build sft` before training."
+# setup = "Build Omni SFT with `nemotron kit slurm build <profile> --recipe omni3 --stage sft`."
 #
 # [tool.runspec.run]
 # launch = "torchrun"
