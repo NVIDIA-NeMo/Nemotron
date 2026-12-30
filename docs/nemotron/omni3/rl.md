@@ -2,11 +2,11 @@
 
 Omni RL continues the multimodal post-training pipeline with [NeMo-RL](../nvidia-stack.md#nemo-rl) using one shared container and three explicit sub-stages. RL aligns the model's perception-sub-agent surface — preference quality on visual reasoning, factual grounding for downstream agent calls, and ASR fidelity. The full upstream alignment corpus runs **~2.3M rollouts across 20 RL datasets / 25 environments** covering visual grounding, charts, vision-critical STEM, video understanding, and ASR (per the [release blog](https://developer.nvidia.com/blog/nvidia-nemotron-3-nano-omni-powers-multimodal-agent-reasoning-in-a-single-efficient-open-model/)). This recipe folder surfaces the **3 of 25** environments that have public data: MMPR (preference), the Nano RL training blend (text), and MMPR-Tiny (vision); the remaining 22 environments use internal or third-party data and aren't included.
 
-> **Shared container**: All RL sub-stages use `src/nemotron/recipes/omni3/stage1_rl/Dockerfile`. The `nemotron omni3 build rl` dispatcher turns it into `omni3-rl.sqsh` under your `build_cache_dir`.
+> **Shared container**: All RL sub-stages use `src/nemotron/recipes/omni3/stage1_rl/Dockerfile`. `nemotron kit slurm build <profile> --recipe omni3 --stage rl` turns it into `omni3-rl.sqsh` under your `build_cache_dir`.
 
 > **Current notes** (also summarized in the [family README](./README.md#current-limitations)):
 > - **All three sub-stages have working launchers** that mirror the upstream NeMo-RL `nano-v3-omni` flow (`scripts/nanov3_mpo.sh`, `scripts/nanov3_text_rl.sh`, `scripts/nanov3_vision_rl.sh`).
-> - **`stage1_rl/Dockerfile` mirrors NeMo-RL's release Dockerfile** — clones `NVIDIA/NeMo-RL @ nano-v3-omni` recursively (carrying the [omni vllm fork](https://github.com/aroshanghias-nvd/vllm) as a `3rdparty/vllm` submodule) and runs the same `BUILD_CUSTOM_VLLM=1` + `uv sync` flow as the upstream `docker/Dockerfile`. `omni3 build rl` produces `omni3-rl.sqsh`.
+> - **`stage1_rl/Dockerfile` mirrors NeMo-RL's release Dockerfile** — clones `NVIDIA/NeMo-RL @ nano-v3-omni` recursively (carrying the [omni vllm fork](https://github.com/aroshanghias-nvd/vllm) as a `3rdparty/vllm` submodule) and runs the same `BUILD_CUSTOM_VLLM=1` + `uv sync` flow as the upstream `docker/Dockerfile`. `kit slurm build --recipe omni3 --stage rl` produces `omni3-rl.sqsh`.
 > - **`nano-v3-omni` is the active release branch for Nemotron 3 Omni**; bump to a versioned tag (or `main`) once these changes merge upstream.
 
 ---
@@ -48,14 +48,19 @@ The shared RL tree contains:
 ## Build the Shared RL Container
 
 ```bash
-uv run nemotron omni3 build rl --run YOUR-CLUSTER
+uv run nemotron kit slurm build YOUR-CLUSTER --recipe omni3 --stage rl
 ```
 
-Canonical archive path:
+The builder writes the squashfs to
+`${build_cache_dir}/containers/omni3-rl.sqsh` (or
+`${remote_job_dir}/nemotron-cache/containers/omni3-rl.sqsh` when
+`build_cache_dir` is unset). Training runspecs default to:
 
 ```text
 /home/${oc.env:USER}/.cache/nemotron/containers/omni3-rl.sqsh
 ```
+
+Set `container_image` if your cache directory is elsewhere.
 
 For local iteration:
 
@@ -72,7 +77,7 @@ podman build -t nemotron/omni3-rl:latest -f Dockerfile .
 
 ```console
 // 1. Build the shared RL container
-$ uv run nemotron omni3 build rl --run YOUR-CLUSTER
+$ uv run nemotron kit slurm build YOUR-CLUSTER --recipe omni3 --stage rl
 
 // 2. MPO
 $ uv run nemotron omni3 data prep rl -c mpo --run YOUR-CLUSTER

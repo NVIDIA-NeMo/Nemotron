@@ -2,7 +2,7 @@
 
 Omni starts from the GA [`nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16`](https://huggingface.co/nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16) checkpoint (30B-A3B hybrid Mamba-transformer MoE) and fine-tunes it with the Valor32k multimodal recipe family using [Megatron-Bridge](../nvidia-stack.md#megatron-bridge). SFT teaches the perception-sub-agent surface — instruction-following over multimodal inputs — that downstream RL alignment and agentic systems consume. The released configs target the open-data subset; see [`architecture.md` §Progressive context scaling](./architecture.md#progressive-context-scaling) for how the open configs relate to the upstream 16K → 49K → 262K training schedule.
 
-> **Container-first stage**: Omni does not ship with a pre-baked image. This stage owns the `Dockerfile` that the `nemotron omni3 build sft` dispatcher turns into `omni3-sft.sqsh`, which all later SFT/eval commands reuse via the per-cluster `build_cache_dir`.
+> **Container-first stage**: Omni does not ship with a pre-baked image. This stage owns the `Dockerfile` that `nemotron kit slurm build <profile> --recipe omni3 --stage sft` turns into `omni3-sft.sqsh`, which all later SFT/eval commands reuse via the per-cluster `build_cache_dir`.
 
 > **Defaults** — the shipped `default.yaml` uses [CORD-v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2) from HuggingFace via Megatron-Bridge's `vlm-hf` loader, so `nemotron omni3 sft --run <profile>` works out of the box with no internal data access. `-c valor32k` switches to the full audio-visual-language Energon flow but requires the internal Valor32k-AVQA dataset (see [Config Variants](#config-variants)).
 
@@ -30,22 +30,29 @@ The stage directory is `src/nemotron/recipes/omni3/stage0_sft/` and contains:
 Build the SFT container on-cluster:
 
 ```bash
-uv run nemotron omni3 build sft --run YOUR-CLUSTER
+uv run nemotron kit slurm build YOUR-CLUSTER --recipe omni3 --stage sft
 ```
 
-The canonical archive path is:
+The profile must include `host`, `user`, `remote_job_dir`, and
+`build_registry`. The builder pushes the image to that registry, then
+imports it on the cluster host. The squashfs lands at:
 
 ```text
 ${build_cache_dir}/containers/omni3-sft.sqsh
 ```
 
-`build_cache_dir` is set per profile in `env.toml` and is mounted into
-the build container at `/nemotron-cache`. The dispatcher also pulls
-your `nvcr.io` credentials out of `~/.config/enroot/.credentials` and
-exposes them to the build container as a docker-format `auth.json`,
-so `FROM nvcr.io/nvidian/nemo:<tag>` resolves without a separate
-podman login. See [How container builds authenticate](../../nemo_runspec/nemo-run.md#how-the-build-container-authenticates-with-private-registries)
-for the full mechanism + how to extend the registry allowlist.
+If `build_cache_dir` is unset, the builder uses
+`${remote_job_dir}/nemotron-cache`. Training configs default to
+`/home/${USER}/.cache/nemotron/containers/omni3-sft.sqsh`, so set
+`container_image` (or `build_cache_dir`) when those paths differ.
+
+The builder also pulls `nvcr.io` credentials out of
+`~/.config/enroot/.credentials` on the cluster and exposes them to the
+podman build container as a docker-format `auth.json`, so
+`FROM nvcr.io/nvidian/nemo:<tag>` resolves without a separate podman
+login. See [How container builds authenticate](../../nemo_runspec/nemo-run.md#how-the-build-container-authenticates-with-private-registries)
+for the full mechanism, including push/import credentials for
+`build_registry`.
 
 For local iteration, you can build the same stage directly from the Dockerfile:
 
@@ -94,7 +101,7 @@ uv run nemotron omni3 data prep sft --run YOUR-CLUSTER
 
 ```console
 // 1. Build the container
-$ uv run nemotron omni3 build sft --run YOUR-CLUSTER
+$ uv run nemotron kit slurm build YOUR-CLUSTER --recipe omni3 --stage sft
 
 // 2. Stage or validate the Valor32k Energon dataset
 $ uv run nemotron omni3 data prep sft --run YOUR-CLUSTER

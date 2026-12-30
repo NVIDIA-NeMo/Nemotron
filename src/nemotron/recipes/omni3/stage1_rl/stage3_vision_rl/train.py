@@ -5,7 +5,7 @@
 # docs = "https://raw.githubusercontent.com/NVIDIA-NeMo/Nemotron/main/docs/runspec/v1/spec.md"
 # name = "omni3/rl/vision"
 # image = "/home/${oc.env:USER}/.cache/nemotron/containers/omni3-rl.sqsh"
-# setup = "Build the Omni RL container with `nemotron omni3 build rl` before training."
+# setup = "Build Omni RL with `nemotron kit slurm build <profile> --recipe omni3 --stage rl`."
 #
 # [tool.runspec.run]
 # launch = "ray"

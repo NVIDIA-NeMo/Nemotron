@@ -216,59 +216,74 @@ mounts = ["/data:/data"]
 
 ### Building Containers
 
-Some recipes, including Omni3, build stage-local containers through the same profile system instead of pulling a pre-baked image.
+Some recipes, including Omni3, build stage-local containers through the same profile system instead of pulling a pre-baked image. Container builds use the Slurm-only `nemotron kit slurm build` command.
 
 **Cluster-side build via Nemotron CLI**
 
 ```bash
-uv run nemotron omni3 build sft --run YOUR-CLUSTER
-uv run nemotron omni3 build rl --run YOUR-CLUSTER
+uv run nemotron kit slurm build YOUR-CLUSTER --recipe omni3 --stage sft
+uv run nemotron kit slurm build YOUR-CLUSTER --recipe omni3 --stage rl
 ```
 
-These commands submit short CPU-oriented build jobs through NeMo-Run. If your site uses a different partition or walltime for build jobs, set `build_partition` and `build_time` in `env.toml`. The dispatcher only runs on slurm executors today; non-slurm executors (e.g. Lepton, k8s) error out cleanly with a hook for future PRs.
+The profile name is a positional argument. `--recipe omni3` accepts `--stage sft` or `--stage rl`. Add `--dry-run` to print the resolved plan and sbatch without submitting.
+
+A submitted build opens an SSH tunnel, so the profile must set `host`, `user`, and `remote_job_dir`. It also requires `build_registry`: podman builds the recipe Dockerfile and pushes `<build_registry>/omni3-{sft,rl}:latest`, then the compute-node host runs `enroot import docker://...` and writes `${build_cache_dir}/containers/omni3-{sft,rl}.sqsh`. Nested `enroot import` inside the pyxis podman container cannot unpack the image, which is why the build round-trips through the registry. `--dry-run` still loads the profile and checks those required fields.
+
+If your site uses a different partition or walltime for build jobs, set `build_partition` and `build_time` in `env.toml`. Partition precedence is `build_partition` > `run_partition` > `partition`. Walltime precedence is `build_time` > `time` > `04:00:00`.
 
 ```toml
 [YOUR-CLUSTER]
 executor = "slurm"
 partition = "batch"
+host = "cluster.example.com"
+user = "username"
+remote_job_dir = "/lustre/users/<user>/nemotron-jobs"
+# Repository path podman can push to and enroot can pull from.
+build_registry = "registry.example.com/<user>/nemotron"
 build_partition = "cpu"
 build_time = "02:00:00"
-# Lustre-visible host path for the build cache; mounted into the build
-# container at /nemotron-cache and used to land the OCI archive output.
+# Cluster-visible directory for the imported squashfs. Defaults to
+# ${remote_job_dir}/nemotron-cache when unset.
 build_cache_dir = "/lustre/.../users/<user>/.cache/nemotron"
 ```
 
-> **Why `build_cache_dir`?** The dispatcher mounts this path into the
-> build container so podman can save the resulting OCI archive somewhere
-> a future training job can read. Pre-`build_cache_dir`, the dispatcher
-> hard-coded `~/.cache/nemotron` evaluated at submission time, which
-> resolved to the laptop's home directory and didn't exist on cluster
-> nodes. Set `build_cache_dir` to a Lustre-visible path; the dispatcher
-> will `mkdir -p` it on the remote before submission so first-run is
-> seamless.
+> **Why `build_cache_dir`?** The imported `.sqsh` is written under
+> `${build_cache_dir}/containers/` so later training jobs can mount it.
+> Set this to a Lustre-visible path; a laptop `~/.cache/nemotron` is not
+> visible on cluster nodes. The builder creates the directory on the
+> remote before submission.
 
 ### How the build container authenticates with private registries
 
-The SFT Dockerfile's `FROM` references `nvcr.io/nvidian/nemo:<tag>`,
+The Omni3 SFT Dockerfile's `FROM` references `nvcr.io/nvidian/nemo:<tag>`,
 which is gated behind NGC credentials. Rather than ask operators to
-provision a separate `~/.docker/config.json`, the dispatcher reuses
+provision a separate `~/.docker/config.json`, `kit slurm build` reuses
 enroot's existing credentials at job-submission time:
 
-1. The dispatcher reads `~/.config/enroot/.credentials` (netrc format)
-   over the SSH tunnel.
+1. The builder reads `~/.config/enroot/.credentials` (netrc format)
+   on the cluster over the SSH tunnel.
 2. It filters to the `nvcr.io` entry (other registries in the file —
    gitlab tokens, etc. — are *not* exposed to the build container).
 3. It transcodes the entry into a docker-format `auth.json` and writes
    it to `<build_cache_dir>/.auth/auth.json` with mode `0600`.
-4. It mounts that file into the build container at
+4. It mounts that file into the podman build container at
    `/root/.config/containers/auth.json:ro`.
 
 Podman inside the build container then authenticates with `nvcr.io`
-automatically. No env vars, no per-job secrets in slurm scripts. If you
-add a new private registry the build needs, add an entry for it in
-`~/.config/enroot/.credentials` and extend the dispatcher's allowlist
-(see `materialize_podman_auth_from_enroot` in
-`src/nemo_runspec/execution.py`).
+automatically for the `FROM` pull. After `podman push`, the host-side
+`enroot import docker://<registry-host>#...` uses enroot's own
+credentials file, so `build_registry` must also be present in
+`~/.config/enroot/.credentials` when that registry is private.
+
+The current builder still bridges only the default `nvcr.io` allowlist
+into podman's `auth.json`. If `build_registry` is a different host,
+`podman push` needs credentials for that host as well. Add the registry
+to the enroot credentials file and extend the allowlist in
+`materialize_podman_auth_from_enroot` (see
+`src/nemo_runspec/execution.py`), or otherwise make push credentials
+available to podman. The inner build script can log in with
+`REGISTRY_HOST` and `REGISTRY_TOKEN`, but `kit slurm build` does not
+export those variables today.
 
 **Local build from the stage Dockerfile**
 
@@ -279,7 +294,7 @@ docker build -t nemotron/omni3-sft:latest -f Dockerfile .
 podman build -t nemotron/omni3-sft:latest -f Dockerfile .
 ```
 
-Use the local path when iterating on the Dockerfile itself; use `nemotron omni3 build <stage> --run <profile>` when you want the same build recipe executed on the cluster.
+Use the local path when iterating on the Dockerfile itself; use `nemotron kit slurm build <profile> --recipe omni3 --stage <stage>` when you want the cluster to produce the squashfs that training mounts.
 
 ### Other Executors
 

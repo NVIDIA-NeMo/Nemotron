@@ -13,15 +13,15 @@ Omni does not ship a pre-baked training container. This stage owns:
 | `train.py` | Self-contained SFT entry point (loads the recipe, applies overrides, calls `finetune`) |
 | `config/` | QA-guide-derived training and data-prep configs |
 
-The build pipeline (podman → enroot → squashfs) lives in the CLI
-dispatcher at `src/nemotron/cli/commands/omni3/build.py` rather than
-in this folder; `nemotron omni3 build sft` invokes it.
+The build pipeline (podman build/push, then host `enroot import`) lives
+in `src/nemotron/cli/kit/slurm/build.py` rather than in this folder;
+`nemotron kit slurm build <profile> --recipe omni3 --stage sft` invokes it.
 
 ## Quick start
 
 ```bash
 # 1. Build the container
-uv run nemotron omni3 build sft --run YOUR-CLUSTER
+uv run nemotron kit slurm build YOUR-CLUSTER --recipe omni3 --stage sft
 
 # 2. Validate the selected dataset flow (default/tiny use CORD-v2 from HF Hub)
 uv run nemotron omni3 data prep sft --run YOUR-CLUSTER
@@ -63,7 +63,8 @@ binary; no `apt-get` required).
 
 ## Container image
 
-The build dispatcher saves the image as a squashfs file at:
+The build command pushes the image to `build_registry`, then imports it
+on the cluster host as a squashfs file at:
 
 ```text
 ${build_cache_dir}/containers/omni3-sft.sqsh
@@ -71,18 +72,21 @@ ${build_cache_dir}/containers/omni3-sft.sqsh
 
 where `build_cache_dir` is the env.toml profile key (typically a
 Lustre path on a slurm cluster). Pyxis mounts the squashfs file
-directly at training time — no per-job `enroot import` step.
+directly at training time.
 
 The dispatcher also bridges enroot's `nvcr.io` credentials into the
 build container so `FROM nvcr.io/nvidian/...` lines in this Dockerfile
 resolve without a separate podman login (see
 [How container builds authenticate](../../../../docs/nemo_runspec/nemo-run.md#how-the-build-container-authenticates-with-private-registries)).
 
-For remote (`--run`/`--batch`) builds, set the host-side cache directory
-in your env.toml profile so the mount target exists on cluster nodes:
+Set the SSH, registry, and cache fields in your env.toml profile:
 
 ```toml
 [<profile>]
+host = "<cluster-login>"
+user = "<username>"
+remote_job_dir = "/lustre/.../nemotron-jobs"
+build_registry = "<registry>/<repository>"
 build_partition = "<cpu-partition>"   # CPU-only build job
 build_cache_dir = "/lustre/.../.cache/nemotron"
 ```
